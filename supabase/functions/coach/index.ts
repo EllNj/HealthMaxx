@@ -1,7 +1,7 @@
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-import { askGroq, CoachError, parseMessages } from './groq.ts';
+import { askGemini, CoachError, parseMessages } from './provider.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -13,8 +13,8 @@ serve(async (req) => {
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { ...CORS, Allow: 'POST, OPTIONS' } });
 
   try {
-    const apiKey = Deno.env.get('GROQ_API_KEY');
-    if (!apiKey) throw new CoachError('Set GROQ_API_KEY in Supabase Edge Function secrets to enable the coach.', 503);
+    const apiKey = Deno.env.get('GEMINI_API_KEY');
+    if (!apiKey) throw new CoachError('Set GEMINI_API_KEY in Supabase Edge Function secrets to enable the coach.', 503);
 
     const authHeader = req.headers.get('authorization') ?? '';
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -178,7 +178,7 @@ NUTRITION (last 7 days):
 ${nutritionContext || 'No food entries yet'}`;
 
     // ── Call Gemini ────────────────────────────────────────────────
-    const reply = await askGroq(apiKey, systemPrompt, messages);
+    const reply = await askGemini(apiKey, systemPrompt, messages);
 
     return new Response(JSON.stringify({ reply }), {
       headers: { ...CORS, 'Content-Type': 'application/json' },
