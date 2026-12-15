@@ -27,9 +27,9 @@ import { MUSCLE_GROUPS, EQUIPMENT } from '@/src/features/workouts/types';
 export default function ProgressScreen() {
   const scheme = useColorScheme() ?? 'light';
   const c = Colors[scheme];
-  const border = scheme === 'dark' ? '#2a2d30' : '#e3e5e8';
-  const muted = scheme === 'dark' ? '#9BA1A6' : '#687076';
-  const cardBg = scheme === 'dark' ? '#1f2224' : '#f1f3f5';
+  const border = c.border;
+  const muted = c.muted;
+  const cardBg = c.surface;
   const onTint = scheme === 'dark' ? '#000' : '#fff';
   const insets = useSafeAreaInsets();
 
@@ -63,6 +63,7 @@ export default function ProgressScreen() {
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <Text style={[styles.title, { color: c.text }]}>Progress</Text>
+        <Text style={[styles.subtitle, { color: muted }]}>Explore your exercise history</Text>
       </View>
 
       {/* Search */}
@@ -238,9 +239,9 @@ function CategoriseModal({
   onSave: (muscle: MuscleGroup, equipment: Equipment) => Promise<void>;
 }) {
   const c = Colors[scheme];
-  const border = scheme === 'dark' ? '#2a2d30' : '#e3e5e8';
-  const muted = scheme === 'dark' ? '#9BA1A6' : '#687076';
-  const cardBg = scheme === 'dark' ? '#1f2224' : '#f1f3f5';
+  const border = c.border;
+  const muted = c.muted;
+  const cardBg = c.surface;
   const onTint = scheme === 'dark' ? '#000' : '#fff';
 
   const [muscle, setMuscle] = useState<MuscleGroup>(exercise.muscle_group ?? 'chest');
@@ -325,7 +326,8 @@ function CategoriseModal({
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 16, paddingBottom: 4 },
-  title: { fontSize: 32, fontWeight: '700' },
+  title: { fontSize: 32, fontWeight: '800', letterSpacing: -1 },
+  subtitle: { fontSize: 14, marginTop: 2 },
   searchRow: {
     paddingHorizontal: 16,
     paddingVertical: 8,

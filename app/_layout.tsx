@@ -8,6 +8,7 @@ import { ActivityIndicator, View } from 'react-native';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { Colors } from '@/constants/theme';
 import { useAuth } from '@/src/features/auth/useAuth';
 import { queryClient } from '@/src/lib/queryClient';
 import { TimerFAB } from '@/src/features/workouts/TimerFAB';
@@ -59,10 +60,23 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const palette = Colors[colorScheme ?? 'light'];
+  const navigationTheme = {
+    ...(colorScheme === 'dark' ? DarkTheme : DefaultTheme),
+    colors: {
+      ...(colorScheme === 'dark' ? DarkTheme : DefaultTheme).colors,
+      background: palette.background,
+      card: palette.surface,
+      border: palette.border,
+      primary: palette.tint,
+      text: palette.text,
+      notification: palette.tint,
+    },
+  };
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <ThemeProvider value={navigationTheme}>
         <AuthGate>
           <View style={{ flex: 1 }}>
             <Stack>

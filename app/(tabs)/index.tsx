@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   useColorScheme,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,11 +34,12 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 export default function DashboardScreen() {
   const scheme = useColorScheme() ?? 'light';
   const c = Colors[scheme];
-  const border = scheme === 'dark' ? '#2a2d30' : '#e3e5e8';
-  const muted = scheme === 'dark' ? '#9BA1A6' : '#687076';
-  const cardBg = scheme === 'dark' ? '#1f2224' : '#f1f3f5';
+  const border = c.border;
+  const muted = c.muted;
+  const cardBg = c.surface;
   const onTint = scheme === 'dark' ? '#000' : '#fff';
   const insets = useSafeAreaInsets();
+  const compact = useWindowDimensions().width < 410;
 
   const { session } = useAuth();
   const userId = session?.user.id;
@@ -148,6 +150,8 @@ export default function DashboardScreen() {
         </View>
         <Pressable
           onPress={() => supabase.auth.signOut()}
+          accessibilityRole="button"
+          accessibilityLabel="Sign out"
           hitSlop={10}
           style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
           <Ionicons name="log-out-outline" size={22} color={muted} />
@@ -156,10 +160,10 @@ export default function DashboardScreen() {
 
       {/* Calories + Macros */}
       <View style={styles.section}>
-        <Text style={[styles.sectionHeader, { color: muted }]}>Today&apos;s Nutrition</Text>
-        <View style={[styles.nutritionCard, { backgroundColor: cardBg, borderColor: border }]}>
+        <Text style={[styles.sectionHeader, { color: c.text }]}>Today&apos;s Nutrition</Text>
+        <View style={[styles.nutritionCard, compact && styles.nutritionStack, { backgroundColor: cardBg, borderColor: border }]}>
           {/* Calorie ring */}
-          <View style={styles.ringWrap}>
+          <View style={[styles.ringWrap, compact && { alignSelf: 'center' }]}>
             <Svg width={RING_SIZE} height={RING_SIZE}>
               <Circle
                 cx={RING_SIZE / 2}
@@ -194,7 +198,7 @@ export default function DashboardScreen() {
           </View>
 
           {/* Macro bars */}
-          <View style={styles.macros}>
+          <View style={[styles.macros, compact && { flex: 0, width: '100%' }]}>
             <MacroBar label="Protein" value={totals.protein_g} goal={GOALS.protein_g} color="#4CAF82" muted={muted} textColor={c.text} />
             <MacroBar label="Carbs" value={totals.carbs_g} goal={GOALS.carbs_g} color="#F5A623" muted={muted} textColor={c.text} />
             <MacroBar label="Fat" value={totals.fat_g} goal={GOALS.fat_g} color="#E74C3C" muted={muted} textColor={c.text} />
@@ -213,7 +217,7 @@ export default function DashboardScreen() {
 
       {/* Body weight */}
       <View style={styles.section}>
-        <Text style={[styles.sectionHeader, { color: muted }]}>Body Weight</Text>
+        <Text style={[styles.sectionHeader, { color: c.text }]}>Body Weight</Text>
         <View style={[styles.card, { backgroundColor: cardBg, borderColor: border }]}>
           {/* Today's weight + delete */}
           <View style={styles.weightTopRow}>
@@ -314,7 +318,7 @@ export default function DashboardScreen() {
 
       {/* Last workout */}
       <View style={styles.section}>
-        <Text style={[styles.sectionHeader, { color: muted }]}>Last Workout</Text>
+        <Text style={[styles.sectionHeader, { color: c.text }]}>Last Workout</Text>
         {lastSession ? (
           <Pressable
             onPress={() => router.push(`/workout/session/${lastSession.id}` as Href)}
@@ -353,7 +357,7 @@ export default function DashboardScreen() {
 
       {/* Weekly volume chart */}
       <View style={styles.section}>
-        <Text style={[styles.sectionHeader, { color: muted }]}>Weekly Volume</Text>
+        <Text style={[styles.sectionHeader, { color: c.text }]}>Weekly Volume</Text>
         <View style={[styles.card, { backgroundColor: cardBg, borderColor: border }]}>
           {weeklyVolume && weeklyVolume.some((d) => d.volume > 0) ? (
             <View style={styles.barChart}>
@@ -390,7 +394,7 @@ export default function DashboardScreen() {
 
       {/* Apple Health placeholder */}
       <View style={styles.section}>
-        <Text style={[styles.sectionHeader, { color: muted }]}>Apple Health</Text>
+        <Text style={[styles.sectionHeader, { color: c.text }]}>Apple Health</Text>
         <View style={[styles.card, { backgroundColor: cardBg, borderColor: border }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={[styles.healthIcon, { backgroundColor: scheme === 'dark' ? '#2d1f2a' : '#fce8f3' }]}>
@@ -448,14 +452,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 8,
   },
-  title: { fontSize: 32, fontWeight: '700' },
+  title: { fontSize: 32, fontWeight: '800', letterSpacing: -1 },
   dateText: { fontSize: 13, marginTop: 2 },
   section: { paddingHorizontal: 16, marginTop: 20 },
   sectionHeader: {
-    fontSize: 12,
+    fontSize: 17,
     fontWeight: '700',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    letterSpacing: -0.2,
     marginBottom: 10,
   },
   nutritionCard: {
@@ -466,6 +469,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 16,
   },
+  nutritionStack: { flexDirection: 'column', alignItems: 'stretch' },
   ringWrap: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
   ringCenter: { position: 'absolute', alignItems: 'center' },
   ringCalories: { fontSize: 22, fontWeight: '700' },

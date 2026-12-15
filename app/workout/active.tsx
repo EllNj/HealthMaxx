@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import * as Notifications from 'expo-notifications';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -20,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '@/constants/theme';
 import { ExerciseBlock } from '@/src/features/workouts/ExerciseBlock';
 import { ExercisePicker } from '@/src/features/workouts/ExercisePicker';
+import { useRestTimer, type RestTimer } from '@/src/features/workouts/useRestTimer';
 import type { Exercise } from '@/src/features/workouts/types';
 import {
   useAbandonSession,
@@ -30,39 +30,13 @@ import {
   type SessionExerciseBlock,
 } from '@/src/features/workouts/useSessions';
 
-type RestState = {
-  exerciseName: string;
-  endsAt: number;   // Date.now() + duration ms
-  total: number;    // original duration in seconds
-};
-
-async function scheduleRestNotification(
-  seconds: number,
-  nextSetLabel: string,
-  prevId: string | null
-): Promise<string | null> {
-  if (prevId) Notifications.cancelScheduledNotificationAsync(prevId).catch(() => {});
-  try {
-    return await Notifications.scheduleNotificationAsync({
-      content: {
-        title: 'Rest complete',
-        body: `Next set: ${nextSetLabel}`,
-        sound: true,
-      },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds },
-    });
-  } catch {
-    return null;
-  }
-}
-
 export default function ActiveSessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const scheme = useColorScheme() ?? 'light';
   const c = Colors[scheme];
-  const border = scheme === 'dark' ? '#2a2d30' : '#e3e5e8';
-  const muted = scheme === 'dark' ? '#9BA1A6' : '#687076';
-  const cardBg = scheme === 'dark' ? '#1f2224' : '#f1f3f5';
+  const border = c.border;
+  const muted = c.muted;
+  const cardBg = c.surface;
   const onTint = scheme === 'dark' ? '#000' : '#fff';
   const insets = useSafeAreaInsets();
 
@@ -73,13 +47,17 @@ export default function ActiveSessionScreen() {
   const finish = useFinishSession();
   const abandon = useAbandonSession();
 
-  const [rest, setRest] = useState<RestState | null>(null);
+  const storedRest = useRestTimer((s) => s.rest);
+  const rest = storedRest?.sessionId === id ? storedRest : null;
+  const startRest = useRestTimer((s) => s.startRest);
+  const adjustRest = useRestTimer((s) => s.adjustRest);
+  const clearRest = useRestTimer((s) => s.clearRest);
+  const [now, setNow] = useState(Date.now);
   const [elapsed, setElapsed] = useState('0:00');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [adHocExercises, setAdHocExercises] = useState<Exercise[]>([]);
   const [removedExerciseIds, setRemovedExerciseIds] = useState<Set<string>>(new Set());
   const startedAt = useRef<number | null>(null);
-  const restNotifIdRef = useRef<string | null>(null);
   const restEndsAt = rest?.endsAt;
 
   const allBlocks = useMemo<SessionExerciseBlock[]>(() => {
@@ -118,29 +96,22 @@ export default function ActiveSessionScreen() {
   // Recompute remaining from endsAt each tick — snaps correctly on foreground resume
   useEffect(() => {
     if (restEndsAt == null) return;
-    const interval = setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((restEndsAt - Date.now()) / 1000));
-      if (remaining === 0) {
+    let counting = Date.now() < restEndsAt;
+    const tick = () => {
+      const time = Date.now();
+      setNow(time);
+      if (counting && time >= restEndsAt) {
+        counting = false;
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        if (restNotifIdRef.current) {
-          Notifications.cancelScheduledNotificationAsync(restNotifIdRef.current).catch(() => {});
-          restNotifIdRef.current = null;
-        }
-        setRest(null);
-      } else {
-        setRest((r) => r ? { ...r } : r); // trigger re-render so UI reads latest endsAt
       }
-    }, 500);
-    return () => clearInterval(interval);
-  }, [restEndsAt]);
-
-  // When app comes back to foreground, force a re-render to snap the timer
-  useEffect(() => {
+    };
+    tick();
+    const interval = setInterval(tick, 1000);
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') setRest((r) => r ? { ...r } : r);
+      if (state === 'active') tick();
     });
-    return () => sub.remove();
-  }, []);
+    return () => { clearInterval(interval); sub.remove(); };
+  }, [restEndsAt]);
 
   const onSetLogged = (restSeconds: number, exerciseName: string, setNum: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -153,11 +124,8 @@ export default function ActiveSessionScreen() {
         : nextBlock
           ? `${nextBlock.exercise.name} · Set 1`
           : `${exerciseName} · Set ${setNum + 1}`;
-      const endsAt = Date.now() + restSeconds * 1000;
-      setRest({ exerciseName, endsAt, total: restSeconds });
-      scheduleRestNotification(restSeconds, nextSetLabel, restNotifIdRef.current)
-        .then((id) => { restNotifIdRef.current = id; })
-        .catch(() => {});
+      setNow(Date.now());
+      startRest(id, nextSetLabel, restSeconds);
     }
   };
 
@@ -176,6 +144,7 @@ export default function ActiveSessionScreen() {
           style: 'destructive',
           onPress: async () => {
             await abandon.mutateAsync(session.id);
+            clearRest(session.id);
             router.back();
           },
         },
@@ -184,6 +153,7 @@ export default function ActiveSessionScreen() {
     }
     try {
       await finish.mutateAsync(session.id);
+      clearRest(session.id);
       router.back();
     } catch (e: any) {
       Alert.alert('Could not finish', e.message ?? String(e));
@@ -277,19 +247,11 @@ export default function ActiveSessionScreen() {
       {rest && (
         <RestBar
           rest={rest}
+          now={now}
           bottomInset={insets.bottom}
           scheme={scheme}
-          onSkip={() => setRest(null)}
-          onAdjust={(delta) =>
-            setRest((r) =>
-              r
-                ? {
-                    ...r,
-                    endsAt: Math.max(Date.now() + 1000, r.endsAt + delta * 1000),
-                  }
-                : r
-            )
-          }
+          onSkip={() => clearRest(id)}
+          onAdjust={adjustRest}
         />
       )}
 
@@ -319,25 +281,30 @@ export default function ActiveSessionScreen() {
 
 function RestBar({
   rest,
+  now,
   bottomInset,
   scheme,
   onSkip,
   onAdjust,
 }: {
-  rest: RestState;
+  rest: RestTimer;
+  now: number;
   bottomInset: number;
   scheme: 'light' | 'dark';
   onSkip: () => void;
   onAdjust: (delta: number) => void;
 }) {
   const c = Colors[scheme];
-  const border = scheme === 'dark' ? '#2a2d30' : '#e3e5e8';
-  const muted = scheme === 'dark' ? '#9BA1A6' : '#687076';
-  const bg = scheme === 'dark' ? '#1f2224' : '#ffffff';
+  const border = c.border;
+  const muted = c.muted;
+  const bg = c.surface;
   const onTint = scheme === 'dark' ? '#000' : '#fff';
-  const remaining = Math.max(0, Math.ceil((rest.endsAt - Date.now()) / 1000));
-  const m = Math.floor(remaining / 60);
-  const s = remaining % 60;
+  const overtime = now >= rest.endsAt;
+  const seconds = overtime
+    ? Math.floor((now - rest.endsAt) / 1000)
+    : Math.ceil((rest.endsAt - now) / 1000);
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
 
   return (
     <View
@@ -352,10 +319,10 @@ function RestBar({
       <View style={restStyles.topRow}>
         <View style={{ flex: 1 }}>
           <Text style={[restStyles.label, { color: muted }]}>
-            REST · {rest.exerciseName}
+            {overtime ? 'REST COMPLETE' : 'RESTING'} · {rest.nextSetLabel}
           </Text>
           <Text style={[restStyles.time, { color: c.text }]}>
-            {m}:{String(s).padStart(2, '0')}
+            {overtime ? '+' : ''}{m}:{String(s).padStart(2, '0')}
           </Text>
         </View>
         <Pressable

@@ -14,6 +14,7 @@ import {
   Text,
   TextInput,
   useColorScheme,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,10 +42,11 @@ const CIRCUMFERENCE = 2 * Math.PI * R;
 
 export default function FoodScreen() {
   const scheme = useColorScheme() ?? 'light';
+  const compact = useWindowDimensions().width < 410;
   const c = Colors[scheme];
-  const border = scheme === 'dark' ? '#2a2d30' : '#e3e5e8';
-  const muted = scheme === 'dark' ? '#9BA1A6' : '#687076';
-  const cardBg = scheme === 'dark' ? '#1f2224' : '#f1f3f5';
+  const border = c.border;
+  const muted = c.muted;
+  const cardBg = c.surface;
   const onTint = scheme === 'dark' ? '#000' : '#fff';
   const insets = useSafeAreaInsets();
 
@@ -171,12 +173,16 @@ export default function FoodScreen() {
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <Pressable
             onPress={() => setPlannerOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Open meal planner"
             hitSlop={8}
             style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
             <Ionicons name="restaurant-outline" size={22} color={muted} />
           </Pressable>
           <Pressable
             onPress={() => setGoalsOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Edit nutrition goals"
             hitSlop={8}
             style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
             <Ionicons name="settings-outline" size={22} color={muted} />
@@ -215,8 +221,8 @@ export default function FoodScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {/* Calorie ring */}
-        <View style={styles.ringSection}>
-          <View style={styles.ringWrapper}>
+        <View style={[styles.ringSection, compact && styles.ringStack]}>
+          <View style={[styles.ringWrapper, compact && { alignSelf: 'center' }]}>
             <Svg width={RING_SIZE} height={RING_SIZE}>
               <Circle cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={R} stroke={border} strokeWidth={STROKE} fill="none" />
               <Circle
@@ -233,7 +239,7 @@ export default function FoodScreen() {
           </View>
 
           {/* Macro bars */}
-          <View style={styles.macroPanel}>
+          <View style={[styles.macroPanel, compact && { flex: 0, width: '100%' }]}>
             <MacroBar label="Protein" value={totals.protein_g} goal={goals.protein_g} color="#4CAF50" muted={muted} textColor={c.text} />
             <MacroBar label="Carbs" value={totals.carbs_g} goal={goals.carbs_g} color="#2196F3" muted={muted} textColor={c.text} />
             <MacroBar label="Fat" value={totals.fat_g} goal={goals.fat_g} color="#FF9800" muted={muted} textColor={c.text} />
@@ -268,7 +274,7 @@ export default function FoodScreen() {
         {/* Weekly calorie trend */}
         {weeklyNutrition && weeklyNutrition.some((d) => d.calories > 0) && (
           <View style={styles.section}>
-            <Text style={[styles.sectionHeader, { color: muted }]}>This week</Text>
+            <Text style={[styles.sectionHeader, { color: c.text }]}>This week</Text>
             <View style={[styles.trendCard, { backgroundColor: cardBg, borderColor: border }]}>
               <View style={styles.trendChart}>
                 {weeklyNutrition.map((d, i) => {
@@ -298,7 +304,7 @@ export default function FoodScreen() {
         {/* Saved meals */}
         {savedMeals && savedMeals.length > 0 && (
           <View style={styles.section}>
-            <Text style={[styles.sectionHeader, { color: muted }]}>Saved meals</Text>
+            <Text style={[styles.sectionHeader, { color: c.text }]}>Saved meals</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.savedRow}>
               {savedMeals.map((meal) => (
                 <View key={meal.id} style={[styles.savedCard, { backgroundColor: cardBg, borderColor: border }]}>
@@ -329,7 +335,7 @@ export default function FoodScreen() {
 
         {/* Entry list */}
         <View style={styles.section}>
-          <Text style={[styles.sectionHeader, { color: muted }]}>
+          <Text style={[styles.sectionHeader, { color: c.text }]}>
             {isToday ? "Today's entries" : `${dateNavLabel}'s entries`}
           </Text>
 
@@ -394,9 +400,9 @@ function GoalsModal({ visible, current, saving, onSave, onClose, scheme }: {
   scheme: 'light' | 'dark';
 }) {
   const c = Colors[scheme];
-  const border = scheme === 'dark' ? '#2a2d30' : '#e3e5e8';
-  const muted = scheme === 'dark' ? '#9BA1A6' : '#687076';
-  const bg = scheme === 'dark' ? '#1f2224' : '#ffffff';
+  const border = c.border;
+  const muted = c.muted;
+  const bg = c.surface;
   const onTint = scheme === 'dark' ? '#000' : '#fff';
   const insets = useSafeAreaInsets();
 
@@ -566,7 +572,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 8,
   },
-  title: { fontSize: 32, fontWeight: '700' },
+  title: { fontSize: 32, fontWeight: '800', letterSpacing: -1 },
   dateNav: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -595,6 +601,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 16,
   },
+  ringStack: { flexDirection: 'column', alignItems: 'stretch' },
   ringWrapper: { width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center' },
   ringCenter: { position: 'absolute', alignItems: 'center' },
   ringCal: { fontSize: 26, fontWeight: '800' },
@@ -617,7 +624,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   section: { paddingHorizontal: 16, marginBottom: 4 },
-  sectionHeader: { fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 10 },
+  sectionHeader: { fontSize: 17, fontWeight: '700', letterSpacing: -0.2, marginBottom: 10 },
   emptyCard: { borderWidth: 1, borderRadius: 12, padding: 20 },
   trendCard: { borderWidth: 1, borderRadius: 12, padding: 14, marginBottom: 8 },
   trendChart: { flexDirection: 'row', alignItems: 'flex-end', height: 72, gap: 4 },

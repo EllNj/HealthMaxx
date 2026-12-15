@@ -23,9 +23,9 @@ export default function SessionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const scheme = useColorScheme() ?? 'light';
   const c = Colors[scheme];
-  const border = scheme === 'dark' ? '#2a2d30' : '#e3e5e8';
-  const muted = scheme === 'dark' ? '#9BA1A6' : '#687076';
-  const cardBg = scheme === 'dark' ? '#1f2224' : '#f1f3f5';
+  const border = c.border;
+  const muted = c.muted;
+  const cardBg = c.surface;
   const insets = useSafeAreaInsets();
 
   const { session: authSession } = useAuth();
@@ -189,7 +189,7 @@ export default function SessionDetailScreen() {
 function MetaStat({ label, value }: { label: string; value: string }) {
   const scheme = useColorScheme() ?? 'light';
   const c = Colors[scheme];
-  const muted = scheme === 'dark' ? '#9BA1A6' : '#687076';
+  const muted = c.muted;
   return (
     <View style={styles.metaStat}>
       <Text style={[styles.metaLabel, { color: muted }]}>{label}</Text>

@@ -81,9 +81,9 @@ function buildPrompt(
 
 export function MealPlannerSheet({ visible, onClose, userId, goals, scheme }: Props) {
   const c = Colors[scheme];
-  const border = scheme === 'dark' ? '#2a2d30' : '#e3e5e8';
-  const muted = scheme === 'dark' ? '#9BA1A6' : '#687076';
-  const bg = scheme === 'dark' ? '#1f2224' : '#ffffff';
+  const border = c.border;
+  const muted = c.muted;
+  const bg = c.surface;
   const onTint = scheme === 'dark' ? '#000' : '#fff';
   const insets = useSafeAreaInsets();
 

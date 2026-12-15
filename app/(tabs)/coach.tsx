@@ -29,9 +29,9 @@ const STARTER_PROMPTS = [
 export default function CoachScreen() {
   const scheme = useColorScheme() ?? 'light';
   const c = Colors[scheme];
-  const border = scheme === 'dark' ? '#2a2d30' : '#e3e5e8';
-  const muted = scheme === 'dark' ? '#9BA1A6' : '#687076';
-  const cardBg = scheme === 'dark' ? '#1f2224' : '#f1f3f5';
+  const border = c.border;
+  const muted = c.muted;
+  const cardBg = c.surface;
   const onTint = scheme === 'dark' ? '#000' : '#fff';
   const userBubble = c.tint;
   const aiBubble = cardBg;
@@ -86,7 +86,7 @@ export default function CoachScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 8, borderBottomColor: border }]}>
         <View>
           <Text style={[styles.title, { color: c.text }]}>AI Coach</Text>
-          <Text style={[styles.subtitle, { color: muted }]}>Powered by Gemini · knows your data</Text>
+          <Text style={[styles.subtitle, { color: muted }]}>Guidance based on your training and nutrition</Text>
         </View>
         {messages.length > 0 && (
           <Pressable onPress={onClear} hitSlop={10} style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
@@ -98,7 +98,7 @@ export default function CoachScreen() {
       {/* Messages */}
       {messages.length === 0 ? (
         <View style={styles.emptyState}>
-          <View style={[styles.coachAvatar, { backgroundColor: scheme === 'dark' ? '#1a2a40' : '#e8f0ff' }]}>
+          <View style={[styles.coachAvatar, { backgroundColor: c.accentSoft }]}>
             <Ionicons name="sparkles" size={28} color={c.tint} />
           </View>
           <Text style={[styles.emptyTitle, { color: c.text }]}>Ask me anything</Text>
@@ -210,8 +210,8 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  title: { fontSize: 28, fontWeight: '700' },
-  subtitle: { fontSize: 12, marginTop: 2 },
+  title: { fontSize: 32, fontWeight: '800', letterSpacing: -1 },
+  subtitle: { fontSize: 14, marginTop: 2 },
   emptyState: {
     flex: 1,
     alignItems: 'center',
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   starterGrid: { gap: 10, width: '100%' },
   starterChip: {
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },

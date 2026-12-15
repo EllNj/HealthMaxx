@@ -8,15 +8,20 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useColorScheme,
   View,
 } from 'react-native';
 
 import { supabase } from '@/src/lib/supabase';
 import { ensureProfile } from '@/src/features/profile/seedProfile';
+import { Colors } from '@/constants/theme';
 
 type Mode = 'signin' | 'signup';
 
 export default function AuthScreen() {
+  const scheme = useColorScheme() ?? 'light';
+  const c = Colors[scheme];
+  const onTint = scheme === 'dark' ? '#000' : '#fff';
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,49 +59,56 @@ export default function AuthScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: c.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.inner}>
-        <Text style={styles.title}>HealthMaxx</Text>
-        <Text style={styles.subtitle}>{mode === 'signin' ? 'Sign in' : 'Create account'}</Text>
+        <View style={styles.brandMark}>
+          <Text style={styles.brandInitial}>H</Text>
+        </View>
+        <Text style={[styles.title, { color: c.text }]}>HealthMaxx</Text>
+        <Text style={[styles.subtitle, { color: c.muted }]}>
+          {mode === 'signin' ? 'Sign in to pick up where you left off' : 'Create your account'}
+        </Text>
 
         <TextInput
-          style={styles.input}
-          placeholder="email"
-          placeholderTextColor="#888"
+          style={[styles.input, { backgroundColor: c.surface, borderColor: c.border, color: c.text }]}
+          placeholder="Email address"
+          placeholderTextColor={c.muted}
           autoCapitalize="none"
           autoComplete="email"
           keyboardType="email-address"
           value={email}
           onChangeText={setEmail}
           editable={!loading}
+          accessibilityLabel="Email address"
         />
         <TextInput
-          style={styles.input}
-          placeholder="password"
-          placeholderTextColor="#888"
+          style={[styles.input, { backgroundColor: c.surface, borderColor: c.border, color: c.text }]}
+          placeholder="Password"
+          placeholderTextColor={c.muted}
           autoCapitalize="none"
           secureTextEntry
           value={password}
           onChangeText={setPassword}
           editable={!loading}
+          accessibilityLabel="Password"
         />
 
         <Pressable
-          style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}
+          style={({ pressed }) => [styles.button, { backgroundColor: c.tint, opacity: pressed ? 0.82 : 1 }]}
           onPress={submit}
           disabled={loading}>
           {loading ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={onTint} />
           ) : (
-            <Text style={styles.buttonText}>{mode === 'signin' ? 'Sign in' : 'Sign up'}</Text>
+            <Text style={[styles.buttonText, { color: onTint }]}>{mode === 'signin' ? 'Sign in' : 'Create account'}</Text>
           )}
         </Pressable>
 
         <Pressable
           onPress={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
           disabled={loading}>
-          <Text style={styles.switchMode}>
+          <Text style={[styles.switchMode, { color: c.tint }]}>
             {mode === 'signin' ? 'Need an account? Sign up' : 'Have an account? Sign in'}
           </Text>
         </Pressable>
@@ -107,26 +119,26 @@ export default function AuthScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  inner: { flex: 1, padding: 24, justifyContent: 'center' },
-  title: { fontSize: 36, fontWeight: '700', marginBottom: 4 },
-  subtitle: { fontSize: 18, opacity: 0.6, marginBottom: 32 },
+  inner: { flex: 1, paddingHorizontal: 28, justifyContent: 'center', maxWidth: 480, width: '100%', alignSelf: 'center' },
+  brandMark: { width: 52, height: 52, borderRadius: 17, backgroundColor: '#13786B', alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
+  brandInitial: { fontSize: 28, fontWeight: '800', color: '#fff' },
+  title: { fontSize: 34, fontWeight: '800', letterSpacing: -0.8, marginBottom: 4 },
+  subtitle: { fontSize: 15, marginBottom: 28 },
   input: {
     borderWidth: 1,
     borderColor: '#ccc',
-    borderRadius: 10,
+    borderRadius: 14,
     padding: 14,
-    marginBottom: 12,
+    marginBottom: 14,
     fontSize: 16,
     color: '#000',
-    backgroundColor: '#fff',
   },
   button: {
-    backgroundColor: '#0a7ea4',
     padding: 16,
-    borderRadius: 10,
+    borderRadius: 14,
     alignItems: 'center',
     marginTop: 8,
   },
-  buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-  switchMode: { textAlign: 'center', marginTop: 16, color: '#0a7ea4', fontSize: 14 },
+  buttonText: { fontWeight: '700', fontSize: 16 },
+  switchMode: { textAlign: 'center', marginTop: 20, fontSize: 14, fontWeight: '600' },
 });

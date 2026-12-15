@@ -23,15 +23,14 @@ import {
   useStartSessionFromTemplate,
   type SessionSummary,
 } from '@/src/features/workouts/useSessions';
-import { TimerFAB } from '@/src/features/workouts/TimerFAB';
 import { useCreateTemplate, useTemplates } from '@/src/features/workouts/useTemplates';
 
 export default function WorkoutsScreen() {
   const scheme = useColorScheme() ?? 'light';
   const c = Colors[scheme];
-  const border = scheme === 'dark' ? '#2a2d30' : '#e3e5e8';
-  const muted = scheme === 'dark' ? '#9BA1A6' : '#687076';
-  const cardBg = scheme === 'dark' ? '#1f2224' : '#f1f3f5';
+  const border = c.border;
+  const muted = c.muted;
+  const cardBg = c.surface;
   const onTint = scheme === 'dark' ? '#000' : '#fff';
 
   const insets = useSafeAreaInsets();
@@ -128,6 +127,7 @@ export default function WorkoutsScreen() {
     >
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <Text style={[styles.title, { color: c.text }]}>Workouts</Text>
+        <Text style={[styles.subtitle, { color: muted }]}>Plan and log your training</Text>
       </View>
 
       {active && (
@@ -171,7 +171,7 @@ export default function WorkoutsScreen() {
 
       <View style={styles.section}>
         <View style={styles.sectionHeaderRow}>
-          <Text style={[styles.sectionHeader, { color: muted }]}>Templates</Text>
+          <Text style={[styles.sectionHeader, { color: c.text }]}>Templates</Text>
           <Pressable
             onPress={onNewTemplate}
             disabled={createTemplate.isPending}
@@ -255,7 +255,7 @@ export default function WorkoutsScreen() {
 
       {history && history.length > 0 && (
         <View style={[styles.section, { marginTop: 32 }]}>
-          <Text style={[styles.sectionHeader, { color: muted, marginBottom: 10 }]}>History</Text>
+          <Text style={[styles.sectionHeader, { color: c.text, marginBottom: 10 }]}>History</Text>
 
           {/* 28-day workout calendar */}
           <WorkoutCalendar
@@ -281,7 +281,7 @@ export default function WorkoutsScreen() {
       )}
 
       <View style={[styles.section, { marginTop: 32 }]}>
-        <Text style={[styles.sectionHeader, { color: muted, marginBottom: 12 }]}>Manage</Text>
+        <Text style={[styles.sectionHeader, { color: c.text, marginBottom: 12 }]}>Manage</Text>
         <Pressable
           onPress={() => router.push('/workout/exercises' as Href)}
           style={({ pressed }) => [
@@ -304,7 +304,6 @@ export default function WorkoutsScreen() {
         </Pressable>
       </View>
     </ScrollView>
-    <TimerFAB />
     </View>
   );
 }
@@ -466,7 +465,8 @@ function HistoryCard({
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 16, paddingBottom: 4 },
-  title: { fontSize: 32, fontWeight: '700' },
+  title: { fontSize: 32, fontWeight: '800', letterSpacing: -1 },
+  subtitle: { fontSize: 14, marginTop: 2 },
   section: { paddingHorizontal: 16, marginTop: 20 },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -475,10 +475,9 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   sectionHeader: {
-    fontSize: 12,
+    fontSize: 17,
     fontWeight: '700',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    letterSpacing: -0.2,
   },
   newBtn: {
     flexDirection: 'row',

@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSegments } from 'expo-router';
 
 import { Colors } from '@/constants/theme';
+import { useRestTimer } from './useRestTimer';
 
 type TimerMode = 'idle' | 'countdown' | 'overtime' | 'stopwatch';
 
@@ -46,12 +47,13 @@ function cancelFinishNotification(id: string | null) {
 export function TimerFAB() {
   const scheme = useColorScheme() ?? 'light';
   const c = Colors[scheme];
-  const border = scheme === 'dark' ? '#2a2d30' : '#e3e5e8';
-  const muted = scheme === 'dark' ? '#9BA1A6' : '#687076';
-  const bg = scheme === 'dark' ? '#1f2224' : '#ffffff';
+  const border = c.border;
+  const muted = c.muted;
+  const bg = c.surface;
   const onTint = scheme === 'dark' ? '#000' : '#fff';
   const insets = useSafeAreaInsets();
   const segments = useSegments();
+  const rest = useRestTimer((s) => s.rest);
 
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<TimerMode>('idle');
@@ -171,7 +173,7 @@ export function TimerFAB() {
             borderRadius: fabWidth / 2,
             transform: [{ scale: scaleAnim }],
           },
-          { bottom: insets.bottom + 90 },
+          { bottom: insets.bottom + (segments[0] === 'workout' && segments[1] === 'active' && rest ? 160 : 90) },
         ]}>
         <Pressable
           onPress={() => setOpen(true)}
