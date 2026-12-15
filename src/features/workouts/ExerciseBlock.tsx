@@ -15,7 +15,7 @@ type Props = {
   sessionId: string;
   sets: WorkoutSet[];
   scheme: 'light' | 'dark';
-  onSetLogged: (restSeconds: number, exerciseName: string) => void;
+  onSetLogged: (restSeconds: number, exerciseName: string, setNum: number) => void;
   onRemove?: () => void;
 };
 
@@ -117,7 +117,7 @@ export function ExerciseBlock({ block, sessionId, sets, scheme, onSetLogged, onR
             sessionId={sessionId}
             exerciseId={block.exercise.id}
             scheme={scheme}
-            onLogged={() => onSetLogged(block.rest_seconds, block.exercise.name)}
+            onLogged={() => onSetLogged(block.rest_seconds, block.exercise.name, setNum)}
             doneBg={doneBg}
             border={border}
             muted={muted}

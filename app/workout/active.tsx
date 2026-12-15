@@ -20,7 +20,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '@/constants/theme';
 import { ExerciseBlock } from '@/src/features/workouts/ExerciseBlock';
 import { ExercisePicker } from '@/src/features/workouts/ExercisePicker';
-import { TimerFAB } from '@/src/features/workouts/TimerFAB';
 import type { Exercise } from '@/src/features/workouts/types';
 import {
   useAbandonSession,
@@ -39,15 +38,15 @@ type RestState = {
 
 async function scheduleRestNotification(
   seconds: number,
-  exerciseName: string,
+  nextSetLabel: string,
   prevId: string | null
 ): Promise<string | null> {
   if (prevId) Notifications.cancelScheduledNotificationAsync(prevId).catch(() => {});
   try {
     return await Notifications.scheduleNotificationAsync({
       content: {
-        title: 'Rest done',
-        body: `Time to go — ${exerciseName}`,
+        title: 'Rest complete',
+        body: `Next set: ${nextSetLabel}`,
         sound: true,
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds },
@@ -143,12 +142,20 @@ export default function ActiveSessionScreen() {
     return () => sub.remove();
   }, []);
 
-  const onSetLogged = (restSeconds: number, exerciseName: string) => {
+  const onSetLogged = (restSeconds: number, exerciseName: string, setNum: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     if (restSeconds > 0) {
+      const blockIndex = allBlocks.findIndex((block) => block.exercise.name === exerciseName);
+      const currentBlock = allBlocks[blockIndex];
+      const nextBlock = allBlocks[blockIndex + 1];
+      const nextSetLabel = currentBlock && setNum < currentBlock.target_sets
+        ? `${exerciseName} · Set ${setNum + 1}`
+        : nextBlock
+          ? `${nextBlock.exercise.name} · Set 1`
+          : `${exerciseName} · Set ${setNum + 1}`;
       const endsAt = Date.now() + restSeconds * 1000;
       setRest({ exerciseName, endsAt, total: restSeconds });
-      scheduleRestNotification(restSeconds, exerciseName, restNotifIdRef.current)
+      scheduleRestNotification(restSeconds, nextSetLabel, restNotifIdRef.current)
         .then((id) => { restNotifIdRef.current = id; })
         .catch(() => {});
     }
@@ -285,8 +292,6 @@ export default function ActiveSessionScreen() {
           }
         />
       )}
-
-      <TimerFAB />
 
       <Modal
         visible={pickerOpen}

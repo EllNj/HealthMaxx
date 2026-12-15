@@ -14,10 +14,11 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSegments } from 'expo-router';
 
 import { Colors } from '@/constants/theme';
 
-type TimerMode = 'idle' | 'countdown' | 'stopwatch';
+type TimerMode = 'idle' | 'countdown' | 'overtime' | 'stopwatch';
 
 const PRESETS = [
   { label: '60s', seconds: 60 },
@@ -50,35 +51,34 @@ export function TimerFAB() {
   const bg = scheme === 'dark' ? '#1f2224' : '#ffffff';
   const onTint = scheme === 'dark' ? '#000' : '#fff';
   const insets = useSafeAreaInsets();
+  const segments = useSegments();
 
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<TimerMode>('idle');
-  const [remaining, setRemaining] = useState(0);
-  const [elapsed, setElapsed] = useState(0);
+  const [countdownEndsAt, setCountdownEndsAt] = useState<number | null>(null);
+  const [stopwatchStartedAt, setStopwatchStartedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now());
   const [customInput, setCustomInput] = useState('');
   const notifIdRef = useRef<string | null>(null);
   const scaleAnim = useRef(new Animated.Value(1)).current;
+  const notifiedRef = useRef(false);
 
   useEffect(() => {
     if (mode === 'idle') return;
-    const interval = setInterval(() => {
-      if (mode === 'countdown') {
-        setRemaining((r) => {
-          if (r <= 1) {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-            cancelFinishNotification(notifIdRef.current);
-            notifIdRef.current = null;
-            setMode('idle');
-            return 0;
-          }
-          return r - 1;
-        });
-      } else {
-        setElapsed((e) => e + 1);
-      }
-    }, 1000);
+    const interval = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(interval);
   }, [mode]);
+
+  useEffect(() => {
+    if (mode !== 'countdown' || countdownEndsAt == null || now < countdownEndsAt) return;
+    setMode('overtime');
+    cancelFinishNotification(notifIdRef.current);
+    notifIdRef.current = null;
+    if (!notifiedRef.current) {
+      notifiedRef.current = true;
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    }
+  }, [countdownEndsAt, mode, now]);
 
   const pulse = () => {
     Animated.sequence([
@@ -90,8 +90,11 @@ export function TimerFAB() {
   const startCountdown = async (seconds: number) => {
     cancelFinishNotification(notifIdRef.current);
     notifIdRef.current = null;
-    setRemaining(seconds);
+    setCountdownEndsAt(Date.now() + seconds * 1000);
+    setStopwatchStartedAt(null);
+    notifiedRef.current = false;
     setMode('countdown');
+    setNow(Date.now());
     setOpen(false);
     pulse();
     try {
@@ -102,16 +105,18 @@ export function TimerFAB() {
   };
 
   const startStopwatch = () => {
-    setElapsed(0);
+    setCountdownEndsAt(null);
+    setStopwatchStartedAt(Date.now());
     setMode('stopwatch');
+    setNow(Date.now());
     setOpen(false);
     pulse();
   };
 
   const stop = () => {
     setMode('idle');
-    setRemaining(0);
-    setElapsed(0);
+    setCountdownEndsAt(null);
+    setStopwatchStartedAt(null);
     cancelFinishNotification(notifIdRef.current);
     notifIdRef.current = null;
   };
@@ -133,24 +138,48 @@ export function TimerFAB() {
   };
 
   const isActive = mode !== 'idle';
+  const remaining = countdownEndsAt == null
+    ? 0
+    : Math.max(0, Math.ceil((countdownEndsAt - now) / 1000));
+  const overtime = countdownEndsAt == null
+    ? 0
+    : Math.max(0, Math.floor((now - countdownEndsAt) / 1000));
+  const elapsed = stopwatchStartedAt == null
+    ? 0
+    : Math.max(0, Math.floor((now - stopwatchStartedAt) / 1000));
+  const onWorkoutRoute = segments[0] === 'workout' || segments[1] === 'workouts';
+  const showFab = isActive || onWorkoutRoute;
   const fabLabel =
     mode === 'countdown'
       ? fmt(remaining)
+      : mode === 'overtime'
+      ? `+${fmt(overtime)}`
       : mode === 'stopwatch'
       ? fmt(elapsed)
       : null;
+  const fabWidth = fabLabel && fabLabel.length > 5 ? 70 : 54;
 
   return (
     <>
-      <Animated.View
+      {showFab && <Animated.View
         style={[
           styles.fab,
-          { backgroundColor: isActive ? c.tint : bg, borderColor: border, transform: [{ scale: scaleAnim }] },
+          {
+            backgroundColor: isActive ? c.tint : bg,
+            borderColor: border,
+            width: fabWidth,
+            borderRadius: fabWidth / 2,
+            transform: [{ scale: scaleAnim }],
+          },
           { bottom: insets.bottom + 90 },
         ]}>
         <Pressable
-          onPress={() => (isActive ? setOpen(true) : setOpen(true))}
+          onPress={() => setOpen(true)}
           onLongPress={isActive ? stop : undefined}
+          accessibilityRole="button"
+          accessibilityLabel={
+            fabLabel ? `Open timer, ${fabLabel}${mode === 'overtime' ? ' elapsed after timer' : ''}` : 'Open rest timer'
+          }
           hitSlop={6}
           style={styles.fabInner}>
           {fabLabel ? (
@@ -159,7 +188,7 @@ export function TimerFAB() {
             <Ionicons name="timer-outline" size={24} color={c.text} />
           )}
         </Pressable>
-      </Animated.View>
+      </Animated.View>}
 
       <Modal
         visible={open}
@@ -178,10 +207,10 @@ export function TimerFAB() {
             <View style={styles.activeRow}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.activeLabel, { color: muted }]}>
-                  {mode === 'countdown' ? 'COUNTDOWN' : 'STOPWATCH'}
+                  {mode === 'countdown' ? 'REST TIMER' : mode === 'overtime' ? 'TIMER FINISHED · ELAPSED' : 'STOPWATCH'}
                 </Text>
                 <Text style={[styles.activeTime, { color: c.text }]}>
-                  {mode === 'countdown' ? fmt(remaining) : fmt(elapsed)}
+                  {mode === 'countdown' ? fmt(remaining) : mode === 'overtime' ? `+${fmt(overtime)}` : fmt(elapsed)}
                 </Text>
               </View>
               <Pressable
