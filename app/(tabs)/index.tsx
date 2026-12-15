@@ -37,7 +37,7 @@ export default function DashboardScreen() {
   const border = c.border;
   const muted = c.muted;
   const cardBg = c.surface;
-  const onTint = scheme === 'dark' ? '#000' : '#fff';
+  const onTint = c.onTint;
   const insets = useSafeAreaInsets();
   const compact = useWindowDimensions().width < 410;
 
@@ -403,7 +403,7 @@ export default function DashboardScreen() {
             <View style={{ flex: 1 }}>
               <Text style={[styles.cardTitle, { color: c.text }]}>Apple Health</Text>
               <Text style={[styles.cardMeta, { color: muted }]}>
-                Steps, heart rate, VO2 max — requires native build (Step 6)
+                Health data integration is coming soon.
               </Text>
             </View>
             <Ionicons name="lock-closed-outline" size={16} color={muted} />
@@ -493,13 +493,13 @@ const styles = StyleSheet.create({
   logFoodBtnText: { fontSize: 13, fontWeight: '600' },
   card: {
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 14,
     marginBottom: 8,
   },
   cardTitle: { fontSize: 16, fontWeight: '600', marginBottom: 3 },
   cardMeta: { fontSize: 12 },
-  emptyCard: { borderWidth: 1, borderRadius: 12, padding: 16 },
+  emptyCard: { borderWidth: 1, borderRadius: 16, padding: 16 },
   emptyText: { fontSize: 14, lineHeight: 20 },
   // Body weight
   weightTopRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },

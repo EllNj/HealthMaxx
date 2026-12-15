@@ -31,7 +31,7 @@ export default function WorkoutsScreen() {
   const border = c.border;
   const muted = c.muted;
   const cardBg = c.surface;
-  const onTint = scheme === 'dark' ? '#000' : '#fff';
+  const onTint = c.onTint;
 
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
@@ -390,7 +390,7 @@ const calStyles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 10,
     marginBottom: 16,
   },
@@ -490,14 +490,14 @@ const styles = StyleSheet.create({
   newBtnText: { fontSize: 13, fontWeight: '600' },
   emptyCard: {
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 20,
   },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 14,
     marginBottom: 10,
     gap: 10,
@@ -517,7 +517,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 14,
     gap: 10,
   },

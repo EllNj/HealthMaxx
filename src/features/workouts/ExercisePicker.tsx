@@ -28,7 +28,7 @@ export function ExercisePicker({ onSelect }: Props) {
   const muted = c.muted;
   const chipBg = c.surface;
   const chipSelectedBg = c.tint;
-  const chipSelectedText = scheme === 'dark' ? '#000' : '#fff';
+  const chipSelectedText = c.onTint;
 
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<MuscleGroup | null>(null);

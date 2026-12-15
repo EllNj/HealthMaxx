@@ -38,7 +38,7 @@ export function AddExerciseModal({ visible, prefillName, onClose, onCreated }: P
   const border = c.border;
   const muted = c.muted;
   const chipBg = c.surface;
-  const chipSelectedText = scheme === 'dark' ? '#000' : '#fff';
+  const chipSelectedText = c.onTint;
 
   const { session } = useAuth();
   const createExercise = useCreateExercise();

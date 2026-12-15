@@ -30,7 +30,7 @@ export default function ProgressScreen() {
   const border = c.border;
   const muted = c.muted;
   const cardBg = c.surface;
-  const onTint = scheme === 'dark' ? '#000' : '#fff';
+  const onTint = c.onTint;
   const insets = useSafeAreaInsets();
 
   const { session } = useAuth();
@@ -242,7 +242,7 @@ function CategoriseModal({
   const border = c.border;
   const muted = c.muted;
   const cardBg = c.surface;
-  const onTint = scheme === 'dark' ? '#000' : '#fff';
+  const onTint = c.onTint;
 
   const [muscle, setMuscle] = useState<MuscleGroup>(exercise.muscle_group ?? 'chest');
   const [equipment, setEquipment] = useState<Equipment>(exercise.equipment ?? 'barbell');
@@ -364,7 +364,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 14,
     marginBottom: 10,
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   },
   saveBtn: {
     paddingVertical: 14,
-    borderRadius: 12,
+    borderRadius: 16,
     alignItems: 'center',
   },
   saveBtnText: { fontSize: 16, fontWeight: '700' },

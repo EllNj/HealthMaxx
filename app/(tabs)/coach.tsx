@@ -32,7 +32,7 @@ export default function CoachScreen() {
   const border = c.border;
   const muted = c.muted;
   const cardBg = c.surface;
-  const onTint = scheme === 'dark' ? '#000' : '#fff';
+  const onTint = c.onTint;
   const userBubble = c.tint;
   const aiBubble = cardBg;
   const insets = useSafeAreaInsets();
@@ -63,7 +63,8 @@ export default function CoachScreen() {
       setMessages([...next, { role: 'assistant', content: reply }]);
     } catch (e: any) {
       Alert.alert('Coach unavailable', e.message ?? String(e));
-      setMessages(next);
+      setMessages(messages);
+      setInput(trimmed);
     } finally {
       setLoading(false);
     }
@@ -88,7 +89,7 @@ export default function CoachScreen() {
           <Text style={[styles.title, { color: c.text }]}>AI Coach</Text>
           <Text style={[styles.subtitle, { color: muted }]}>Guidance based on your training and nutrition</Text>
         </View>
-        {messages.length > 0 && (
+        {messages.length > 0 && !loading && (
           <Pressable onPress={onClear} hitSlop={10} style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
             <Ionicons name="trash-outline" size={20} color={muted} />
           </Pressable>

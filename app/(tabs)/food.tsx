@@ -47,7 +47,7 @@ export default function FoodScreen() {
   const border = c.border;
   const muted = c.muted;
   const cardBg = c.surface;
-  const onTint = scheme === 'dark' ? '#000' : '#fff';
+  const onTint = c.onTint;
   const insets = useSafeAreaInsets();
 
   const { session } = useAuth();
@@ -403,7 +403,7 @@ function GoalsModal({ visible, current, saving, onSave, onClose, scheme }: {
   const border = c.border;
   const muted = c.muted;
   const bg = c.surface;
-  const onTint = scheme === 'dark' ? '#000' : '#fff';
+  const onTint = c.onTint;
   const insets = useSafeAreaInsets();
 
   const [calories, setCalories] = useState('');
@@ -611,7 +611,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginHorizontal: 16,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingVertical: 14,
     marginBottom: 10,
   },
@@ -619,14 +619,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginHorizontal: 16,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingVertical: 10,
     marginBottom: 10,
   },
   section: { paddingHorizontal: 16, marginBottom: 4 },
   sectionHeader: { fontSize: 17, fontWeight: '700', letterSpacing: -0.2, marginBottom: 10 },
-  emptyCard: { borderWidth: 1, borderRadius: 12, padding: 20 },
-  trendCard: { borderWidth: 1, borderRadius: 12, padding: 14, marginBottom: 8 },
+  emptyCard: { borderWidth: 1, borderRadius: 16, padding: 20 },
+  trendCard: { borderWidth: 1, borderRadius: 16, padding: 14, marginBottom: 8 },
   trendChart: { flexDirection: 'row', alignItems: 'flex-end', height: 72, gap: 4 },
   trendCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: 72 },
   trendBarOuter: { width: '100%', height: 56, justifyContent: 'flex-end' },
@@ -634,7 +634,7 @@ const styles = StyleSheet.create({
   trendLabel: { fontSize: 9, fontWeight: '600', marginTop: 4 },
   trendGoalLine: { fontSize: 11, marginTop: 8 },
   savedRow: { paddingBottom: 4, gap: 10 },
-  savedCard: { borderWidth: 1, borderRadius: 12, padding: 12, width: 140 },
+  savedCard: { borderWidth: 1, borderRadius: 16, padding: 12, width: 140 },
   savedName: { fontSize: 13, fontWeight: '600', marginBottom: 4, lineHeight: 18 },
   savedCal: { fontSize: 16, fontWeight: '700', marginBottom: 2 },
   savedMacros: { fontSize: 11, marginBottom: 10 },
@@ -658,7 +658,7 @@ const remainStyles = StyleSheet.create({
 });
 
 const entryStyles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 10 },
+  card: { borderWidth: 1, borderRadius: 16, padding: 12, marginBottom: 10 },
   desc: { fontSize: 14, fontWeight: '500', marginBottom: 4 },
   macros: { fontSize: 13, marginBottom: 2 },
   micro: { fontSize: 12, marginBottom: 2, fontStyle: 'italic' },

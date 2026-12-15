@@ -37,7 +37,7 @@ export default function ActiveSessionScreen() {
   const border = c.border;
   const muted = c.muted;
   const cardBg = c.surface;
-  const onTint = scheme === 'dark' ? '#000' : '#fff';
+  const onTint = c.onTint;
   const insets = useSafeAreaInsets();
 
   const { data: session, isLoading } = useSession(id);
@@ -113,17 +113,24 @@ export default function ActiveSessionScreen() {
     return () => { clearInterval(interval); sub.remove(); };
   }, [restEndsAt]);
 
-  const onSetLogged = (restSeconds: number, exerciseName: string, setNum: number) => {
+  const onSetLogged = (restSeconds: number, exerciseId: string, setNum: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     if (restSeconds > 0) {
-      const blockIndex = allBlocks.findIndex((block) => block.exercise.name === exerciseName);
-      const currentBlock = allBlocks[blockIndex];
-      const nextBlock = allBlocks[blockIndex + 1];
-      const nextSetLabel = currentBlock && setNum < currentBlock.target_sets
-        ? `${exerciseName} · Set ${setNum + 1}`
-        : nextBlock
-          ? `${nextBlock.exercise.name} · Set 1`
-          : `${exerciseName} · Set ${setNum + 1}`;
+      const blockIndex = allBlocks.findIndex((block) => block.exercise.id === exerciseId);
+      const orderedBlocks = [...allBlocks.slice(blockIndex), ...allBlocks.slice(0, blockIndex)];
+      let nextSetLabel = 'Planned sets complete';
+      for (const block of orderedBlocks) {
+        const loggedNumbers = new Set((sets ?? [])
+          .filter((set) => set.exercise_id === block.exercise.id)
+          .map((set) => set.set_number));
+        if (block.exercise.id === exerciseId) loggedNumbers.add(setNum);
+        const nextNumber = Array.from({ length: block.target_sets }, (_, index) => index + 1)
+          .find((number) => !loggedNumbers.has(number));
+        if (nextNumber != null) {
+          nextSetLabel = `${block.exercise.name} · Set ${nextNumber}`;
+          break;
+        }
+      }
       setNow(Date.now());
       startRest(id, nextSetLabel, restSeconds);
     }
@@ -143,9 +150,13 @@ export default function ActiveSessionScreen() {
           text: 'Discard',
           style: 'destructive',
           onPress: async () => {
-            await abandon.mutateAsync(session.id);
-            clearRest(session.id);
-            router.back();
+            try {
+              await abandon.mutateAsync(session.id);
+              clearRest(session.id);
+              router.back();
+            } catch (error) {
+              Alert.alert('Could not discard workout', error instanceof Error ? error.message : String(error));
+            }
           },
         },
       ]);
@@ -298,7 +309,7 @@ function RestBar({
   const border = c.border;
   const muted = c.muted;
   const bg = c.surface;
-  const onTint = scheme === 'dark' ? '#000' : '#fff';
+  const onTint = c.onTint;
   const overtime = now >= rest.endsAt;
   const seconds = overtime
     ? Math.floor((now - rest.endsAt) / 1000)

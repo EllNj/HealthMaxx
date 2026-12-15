@@ -241,6 +241,11 @@ export function useFinishSession() {
     },
     onSuccess: (_d, id) => {
       qc.invalidateQueries({ queryKey: ['workout_session', id] });
+      qc.invalidateQueries({ queryKey: ['session_history'] });
+      qc.invalidateQueries({ queryKey: ['weekly_volume'] });
+      qc.invalidateQueries({ queryKey: ['exercise_progress'] });
+      qc.invalidateQueries({ queryKey: ['logged_exercises'] });
+      qc.invalidateQueries({ queryKey: ['last_performance'] });
       qc.invalidateQueries({ queryKey: ['workout_sessions'] });
       qc.invalidateQueries({ queryKey: ['active_session'] });
     },
@@ -255,6 +260,8 @@ export function useAbandonSession() {
       if (error) throw error;
     },
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['session_history'] });
+      qc.invalidateQueries({ queryKey: ['weekly_volume'] });
       qc.invalidateQueries({ queryKey: ['workout_sessions'] });
       qc.invalidateQueries({ queryKey: ['active_session'] });
     },

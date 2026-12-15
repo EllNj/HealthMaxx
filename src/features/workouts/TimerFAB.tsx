@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  AppState,
   Animated,
   Modal,
   Pressable,
@@ -50,7 +51,7 @@ export function TimerFAB() {
   const border = c.border;
   const muted = c.muted;
   const bg = c.surface;
-  const onTint = scheme === 'dark' ? '#000' : '#fff';
+  const onTint = c.onTint;
   const insets = useSafeAreaInsets();
   const segments = useSegments();
   const rest = useRestTimer((s) => s.rest);
@@ -64,11 +65,15 @@ export function TimerFAB() {
   const notifIdRef = useRef<string | null>(null);
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const notifiedRef = useRef(false);
+  const notificationVersion = useRef(0);
 
   useEffect(() => {
     if (mode === 'idle') return;
     const interval = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(interval);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setNow(Date.now());
+    });
+    return () => { clearInterval(interval); subscription.remove(); };
   }, [mode]);
 
   useEffect(() => {
@@ -90,6 +95,7 @@ export function TimerFAB() {
   };
 
   const startCountdown = async (seconds: number) => {
+    const version = ++notificationVersion.current;
     cancelFinishNotification(notifIdRef.current);
     notifIdRef.current = null;
     setCountdownEndsAt(Date.now() + seconds * 1000);
@@ -100,13 +106,18 @@ export function TimerFAB() {
     setOpen(false);
     pulse();
     try {
-      notifIdRef.current = await scheduleFinishNotification(seconds);
+      const notificationId = await scheduleFinishNotification(seconds);
+      if (version === notificationVersion.current) notifIdRef.current = notificationId;
+      else cancelFinishNotification(notificationId);
     } catch {
       // notifications may not be granted — timer still works in foreground
     }
   };
 
   const startStopwatch = () => {
+    notificationVersion.current++;
+    cancelFinishNotification(notifIdRef.current);
+    notifIdRef.current = null;
     setCountdownEndsAt(null);
     setStopwatchStartedAt(Date.now());
     setMode('stopwatch');
@@ -116,6 +127,7 @@ export function TimerFAB() {
   };
 
   const stop = () => {
+    notificationVersion.current++;
     setMode('idle');
     setCountdownEndsAt(null);
     setStopwatchStartedAt(null);
@@ -124,8 +136,8 @@ export function TimerFAB() {
   };
 
   const onCustomStart = () => {
-    const mins = parseFloat(customInput);
-    if (!Number.isFinite(mins) || mins <= 0) {
+    const mins = Number(customInput.trim().replace(',', '.'));
+    if (!Number.isFinite(mins) || mins * 60 < 1 || mins > 1440) {
       Alert.alert('Invalid time', 'Enter a positive number of minutes (e.g. 1.5 for 1m 30s).');
       return;
     }
@@ -150,7 +162,7 @@ export function TimerFAB() {
     ? 0
     : Math.max(0, Math.floor((now - stopwatchStartedAt) / 1000));
   const onWorkoutRoute = segments[0] === 'workout' || segments[1] === 'workouts';
-  const showFab = isActive || onWorkoutRoute;
+  const showFab = segments[0] !== 'auth' && (isActive || onWorkoutRoute);
   const fabLabel =
     mode === 'countdown'
       ? fmt(remaining)
@@ -177,7 +189,6 @@ export function TimerFAB() {
         ]}>
         <Pressable
           onPress={() => setOpen(true)}
-          onLongPress={isActive ? stop : undefined}
           accessibilityRole="button"
           accessibilityLabel={
             fabLabel ? `Open timer, ${fabLabel}${mode === 'overtime' ? ' elapsed after timer' : ''}` : 'Open rest timer'
@@ -299,7 +310,7 @@ const styles = StyleSheet.create({
   },
   fabInner: { alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' },
   fabTime: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  overlay: { flex: 1 },
+  overlay: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.35)' },
   sheet: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopLeftRadius: 20,

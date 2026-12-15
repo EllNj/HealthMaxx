@@ -6,7 +6,7 @@ import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { Colors } from '@/constants/theme';
 import { displayToKg, formatWeight, kgToDisplay } from '@/src/utils/units';
 import type { SessionExerciseBlock } from './useSessions';
-import { useDeleteSet, useLogSet } from './useSessions';
+import { useDeleteSet, useLogSet, useUpdateSet } from './useSessions';
 import { useLastPerformance } from './useLastPerformance';
 import type { WorkoutSet } from './types.session';
 
@@ -15,7 +15,7 @@ type Props = {
   sessionId: string;
   sets: WorkoutSet[];
   scheme: 'light' | 'dark';
-  onSetLogged: (restSeconds: number, exerciseName: string, setNum: number) => void;
+  onSetLogged: (restSeconds: number, exerciseId: string, setNum: number) => void;
   onRemove?: () => void;
 };
 
@@ -25,7 +25,7 @@ export function ExerciseBlock({ block, sessionId, sets, scheme, onSetLogged, onR
   const muted = c.muted;
   const cardBg = c.surface;
   const doneBg = scheme === 'dark' ? '#1a2a1f' : '#e8f5ec';
-  const onTint = scheme === 'dark' ? '#000' : '#fff';
+  const onTint = c.onTint;
 
   const exerciseSets = useMemo(
     () => sets.filter((s) => s.exercise_id === block.exercise.id).sort((a, b) => a.set_number - b.set_number),
@@ -117,7 +117,7 @@ export function ExerciseBlock({ block, sessionId, sets, scheme, onSetLogged, onR
             sessionId={sessionId}
             exerciseId={block.exercise.id}
             scheme={scheme}
-            onLogged={() => onSetLogged(block.rest_seconds, block.exercise.name, setNum)}
+            onLogged={() => onSetLogged(block.rest_seconds, block.exercise.id, setNum)}
             doneBg={doneBg}
             border={border}
             muted={muted}
@@ -218,6 +218,7 @@ function SetRow({
   onTint,
 }: SetRowProps) {
   const logSet = useLogSet();
+  const updateSet = useUpdateSet();
   const deleteSet = useDeleteSet();
 
   const prefilledReps = sessionPrefill != null
@@ -253,30 +254,33 @@ function SetRow({
   }, [displayWeight, unit]);
 
   const onTick = async () => {
-    const r = parseInt(repsTouched ? reps : prefilledReps, 10);
-    const w = parseFloat(weightTouched ? weight : prefilledWeight);
-    if (!Number.isFinite(r) || r <= 0) {
+    if (logSet.isPending || updateSet.isPending) return;
+    const r = Number((repsTouched ? reps : prefilledReps).trim());
+    const weightText = (weightTouched ? weight : prefilledWeight).trim();
+    const w = Number(weightText.replace(',', '.'));
+    if (!Number.isInteger(r) || r <= 0) {
       Alert.alert('Missing reps', 'Enter a rep count before logging this set.');
       return;
     }
-    if (!Number.isFinite(w) || w < 0) {
+    if (!weightText || !Number.isFinite(w) || w < 0) {
       Alert.alert('Missing weight', 'Enter a weight before logging this set. Use 0 for bodyweight.');
       return;
     }
-    // If editing, delete old record first
-    if (logged && editing) {
-      await deleteSet.mutateAsync({ id: logged.id, session_id: sessionId }).catch(() => {});
-    }
     try {
-      await logSet.mutateAsync({
+      const values = {
         session_id: sessionId,
         exercise_id: exerciseId,
         set_number: setNum,
         reps: r,
         weight_kg: displayToKg(w, unit),
-      });
+      };
+      if (logged && editing) {
+        await updateSet.mutateAsync({ id: logged.id, ...values });
+      } else {
+        await logSet.mutateAsync(values);
+        onLogged();
+      }
       setEditing(false);
-      onLogged();
     } catch (e: any) {
       Alert.alert('Could not log set', e.message ?? String(e));
     }
@@ -299,7 +303,9 @@ function SetRow({
       {
         text: 'Remove',
         style: 'destructive',
-        onPress: () => deleteSet.mutate({ id: logged.id, session_id: sessionId }),
+        onPress: () => deleteSet.mutate({ id: logged.id, session_id: sessionId }, {
+          onError: (error) => Alert.alert('Could not remove set', error.message),
+        }),
       },
       { text: 'Cancel', style: 'cancel' },
     ]);
@@ -356,7 +362,9 @@ function SetRow({
         />
         <Pressable
           onPress={onTick}
-          disabled={logSet.isPending}
+          disabled={logSet.isPending || updateSet.isPending}
+          accessibilityRole="button"
+          accessibilityLabel={editing ? `Save changes to set ${setNum}` : `Log set ${setNum}`}
           hitSlop={6}
           style={({ pressed }) => [setStyles.check, { opacity: pressed ? 0.5 : 1 }]}>
           <Ionicons name={editing ? 'checkmark-circle' : 'checkmark-circle-outline'} size={28} color={editing ? tint : muted} />
