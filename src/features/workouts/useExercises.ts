@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { supabase } from '@/src/lib/supabase';
+import { fetchAllPages } from '@/src/lib/fetchAllPages';
 import type { DisplayUnit, Equipment, Exercise, MuscleGroup } from './types';
 
 export function useExercises() {
@@ -43,19 +44,24 @@ export function useLoggedExercises(userId: string | undefined) {
   return useQuery({
     queryKey: ['logged_exercises', userId],
     enabled: !!userId,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       // Exercises the user has actually logged at least one set for
-      const { data, error } = await supabase
+      type LoggedRow = { exercise: Exercise | Exercise[] | null };
+      const data = await fetchAllPages<LoggedRow>((from, to) => supabase
         .from('workout_sets')
-        .select('exercise_id, exercise:exercises(id, name, muscle_group, equipment, display_unit), session:workout_sessions!inner(user_id, ended_at)')
+        .select('exercise_id, exercise:exercises(*), session:workout_sessions!inner(user_id, ended_at)')
         .eq('session.user_id', userId!)
         .not('session.ended_at', 'is', null)
-        .order('exercise_id');
-      if (error) throw error;
+        .order('exercise_id')
+        .order('id')
+        .range(from, to)
+        .abortSignal(signal)
+        .returns<LoggedRow[]>());
 
       const seen = new Map<string, Exercise & { set_count: number }>();
-      for (const row of (data ?? []) as any[]) {
-        const ex = row.exercise as Exercise;
+      for (const row of data) {
+        const ex = Array.isArray(row.exercise) ? row.exercise[0] : row.exercise;
+        if (!ex) continue;
         if (!seen.has(ex.id)) seen.set(ex.id, { ...ex, set_count: 0 });
         seen.get(ex.id)!.set_count++;
       }

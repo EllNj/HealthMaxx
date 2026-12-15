@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { supabase } from '@/src/lib/supabase';
+import { fetchAllPages } from '@/src/lib/fetchAllPages';
 
 export type ProgressPoint = {
   date: string; // ISO date string
@@ -30,18 +31,7 @@ export function useExerciseProgress(
   return useQuery({
     queryKey: ['exercise_progress', exerciseId, userId],
     enabled: !!exerciseId && !!userId,
-    queryFn: async (): Promise<ExerciseProgressData> => {
-      // Fetch all non-warmup sets for this exercise, joined with session for user filter + date
-      const { data, error } = await supabase
-        .from('workout_sets')
-        .select('weight_kg, reps, is_warmup, completed_at, session:workout_sessions!inner(user_id, started_at, ended_at)')
-        .eq('exercise_id', exerciseId!)
-        .eq('session.user_id', userId!)
-        .not('session.ended_at', 'is', null)
-        .order('completed_at', { ascending: true });
-
-      if (error) throw error;
-
+    queryFn: async ({ signal }): Promise<ExerciseProgressData> => {
       type ProgressRow = {
         weight_kg: number | null;
         reps: number | null;
@@ -49,13 +39,23 @@ export function useExerciseProgress(
         completed_at: string;
         session: { user_id: string; started_at: string; ended_at: string | null };
       };
-      const rows = ((data ?? []) as unknown as {
-        weight_kg: number | null;
-        reps: number | null;
-        is_warmup: boolean;
-        completed_at: string;
-        session: ProgressRow['session'] | ProgressRow['session'][];
-      }[]).flatMap((row): ProgressRow[] => {
+      type JoinedRow = Omit<ProgressRow, 'session'> & {
+        session: ProgressRow['session'] | ProgressRow['session'][] | null;
+      };
+      // Fetch all non-warmup sets for this exercise, joined with session for user filter + date
+      const data = await fetchAllPages<JoinedRow>((from, to) => supabase
+        .from('workout_sets')
+        .select('weight_kg, reps, is_warmup, completed_at, session:workout_sessions!inner(user_id, started_at, ended_at)')
+        .eq('exercise_id', exerciseId!)
+        .eq('session.user_id', userId!)
+        .not('session.ended_at', 'is', null)
+        .order('completed_at', { ascending: true })
+        .order('id')
+        .range(from, to)
+        .abortSignal(signal)
+        .returns<JoinedRow[]>());
+
+      const rows = data.flatMap((row): ProgressRow[] => {
         const session = Array.isArray(row.session) ? row.session[0] : row.session;
         return session ? [{ ...row, session }] : [];
       });

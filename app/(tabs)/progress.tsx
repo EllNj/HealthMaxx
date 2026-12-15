@@ -34,7 +34,7 @@ export default function ProgressScreen() {
   const insets = useSafeAreaInsets();
 
   const { session } = useAuth();
-  const { data: exercises, isLoading } = useLoggedExercises(session?.user.id);
+  const { data: exercises, isLoading, error, refetch, isRefetching } = useLoggedExercises(session?.user.id);
   const updateExercise = useUpdateExercise();
 
   const [search, setSearch] = useState('');
@@ -52,8 +52,8 @@ export default function ProgressScreen() {
     let list = exercises;
     if (muscleFilter) list = list.filter((e) => e.muscle_group === muscleFilter);
     if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter((e) => e.name.toLowerCase().includes(q));
+      const terms = search.toLowerCase().trim().split(/\s+/);
+      list = list.filter((e) => terms.every((term) => e.name.toLowerCase().includes(term)));
     }
     return list;
   }, [exercises, search, muscleFilter]);
@@ -115,11 +115,19 @@ export default function ProgressScreen() {
       )}
 
       {/* Exercise list */}
+      {error && (
+        <View style={{ padding: 16, gap: 8 }}>
+          <Text style={{ color: c.text }}>Could not refresh your exercise history. Your saved workouts have not been removed.</Text>
+          <Pressable onPress={() => refetch()} disabled={isRefetching} accessibilityRole="button">
+            <Text style={{ color: c.tint, fontWeight: '700' }}>{isRefetching ? 'Retrying…' : 'Try again'}</Text>
+          </Pressable>
+        </View>
+      )}
       {isLoading ? (
         <View style={styles.center}>
           <ActivityIndicator color={c.tint} />
         </View>
-      ) : (exercises ?? []).length === 0 ? (
+      ) : error && !exercises ? null : (exercises ?? []).length === 0 ? (
         <View style={styles.center}>
           <Ionicons name="barbell-outline" size={48} color={muted} style={{ marginBottom: 12 }} />
           <Text style={[styles.emptyTitle, { color: c.text }]}>No workouts yet</Text>
@@ -130,12 +138,21 @@ export default function ProgressScreen() {
       ) : filtered.length === 0 ? (
         <View style={styles.center}>
           <Text style={{ color: muted }}>No exercises match.</Text>
+          <Pressable
+            onPress={() => { setSearch(''); setMuscleFilter(null); }}
+            accessibilityRole="button"
+            style={{ padding: 12 }}>
+            <Text style={{ color: c.tint, fontWeight: '700' }}>Clear search and filters</Text>
+          </Pressable>
         </View>
       ) : (
         <FlatList
           data={filtered}
           keyExtractor={(ex) => ex.id}
           contentContainerStyle={styles.listContent}
+          refreshing={isRefetching}
+          onRefresh={refetch}
+          keyboardShouldPersistTaps="handled"
           renderItem={({ item: ex }) => (
             <ExerciseRow
               exercise={ex}

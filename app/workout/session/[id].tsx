@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/src/features/auth/useAuth';
 import { formatWeight } from '@/src/utils/units';
-import { useSessionDetail } from '@/src/features/workouts/useSessions';
+import { useDeleteCompletedSession, useSessionDetail } from '@/src/features/workouts/useSessions';
 import { useCreateTemplate, useAddTemplateExercise } from '@/src/features/workouts/useTemplates';
 
 export default function SessionDetailScreen() {
@@ -32,7 +32,24 @@ export default function SessionDetailScreen() {
   const { data, isLoading } = useSessionDetail(id);
   const createTemplate = useCreateTemplate();
   const addTemplateExercise = useAddTemplateExercise();
+  const deleteSession = useDeleteCompletedSession();
   const [saving, setSaving] = useState(false);
+
+  const onDelete = () => {
+    if (!data || !authSession?.user.id || deleteSession.isPending || saving) return;
+    Alert.alert('Delete workout?',
+      `Delete "${data.session.name ?? 'Workout'}" from ${dateLabel}? All sets in this workout will be removed and your progress will be recalculated. This cannot be undone.`, [
+        { text: 'Keep workout', style: 'cancel' },
+        { text: 'Delete workout', style: 'destructive', onPress: async () => {
+          try {
+            await deleteSession.mutateAsync({ id, userId: authSession.user.id });
+            router.replace('/(tabs)/workouts');
+          } catch (error) {
+            Alert.alert('Could not delete workout', error instanceof Error ? error.message : String(error));
+          }
+        } },
+      ]);
+  };
 
   const onSaveAsTemplate = async () => {
     if (!data || !authSession?.user.id) return;
@@ -119,7 +136,9 @@ export default function SessionDetailScreen() {
         {data && data.exercises.length > 0 ? (
           <Pressable
             onPress={onSaveAsTemplate}
-            disabled={saving}
+            disabled={saving || deleteSession.isPending}
+            accessibilityRole="button"
+            accessibilityLabel="Save workout as template"
             hitSlop={10}
             style={({ pressed }) => [styles.iconBtn, { opacity: pressed || saving ? 0.5 : 1 }]}>
             {saving
@@ -180,6 +199,16 @@ export default function SessionDetailScreen() {
               })}
             </View>
           ))}
+          {data.session.ended_at && (
+            <Pressable onPress={onDelete} disabled={deleteSession.isPending || saving}
+              accessibilityRole="button" accessibilityLabel="Delete this workout"
+              style={({ pressed }) => [styles.deleteButton, { borderColor: border, backgroundColor: cardBg, opacity: pressed || deleteSession.isPending || saving ? 0.5 : 1 }]}>
+              {deleteSession.isPending
+                ? <ActivityIndicator color={c.text} />
+                : <Ionicons name="trash-outline" size={18} color={c.text} />}
+              <Text style={{ color: c.text, fontWeight: '600' }}>{deleteSession.isPending ? 'Deleting workout…' : 'Delete workout'}</Text>
+            </Pressable>
+          )}
         </ScrollView>
       )}
     </View>
@@ -199,6 +228,7 @@ function MetaStat({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
+  deleteButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 16, borderWidth: 1, borderRadius: 16, marginTop: 12 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

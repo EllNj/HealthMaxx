@@ -38,7 +38,7 @@ export default function ExerciseProgressScreen() {
   const insets = useSafeAreaInsets();
 
   const { session } = useAuth();
-  const { data, isLoading } = useExerciseProgress(id, session?.user.id);
+  const { data, isLoading, error, refetch, isRefetching } = useExerciseProgress(id, session?.user.id);
 
   const [metric, setMetric] = useState<ChartMetric>('est1rm');
 
@@ -75,6 +75,15 @@ export default function ExerciseProgressScreen() {
       {isLoading && (
         <View style={styles.center}>
           <ActivityIndicator color={c.tint} />
+        </View>
+      )}
+
+      {error && (
+        <View style={{ padding: 24, gap: 12 }}>
+          <Text style={{ color: c.text }}>Could not load exercise history. Your saved sets have not been removed.</Text>
+          <Pressable onPress={() => refetch()} disabled={isRefetching} accessibilityRole="button">
+            <Text style={{ color: c.tint }}>{isRefetching ? 'Retrying…' : 'Try again'}</Text>
+          </Pressable>
         </View>
       )}
 

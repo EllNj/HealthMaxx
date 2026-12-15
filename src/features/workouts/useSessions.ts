@@ -268,6 +268,29 @@ export function useAbandonSession() {
   });
 }
 
+export function useDeleteCompletedSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, userId }: { id: string; userId: string }) => {
+      // Delete only the requested completed workout owned by this user.
+      // Its sets are removed atomically by the database's cascading foreign key.
+      const { error } = await supabase.from('workout_sessions')
+        .delete().eq('id', id).eq('user_id', userId)
+        .not('ended_at', 'is', null).select('id').single();
+      if (error) throw error;
+    },
+    onSuccess: (_data, { id }) => {
+      qc.removeQueries({ queryKey: ['session_detail', id] });
+      qc.removeQueries({ queryKey: ['workout_session', id] });
+      qc.removeQueries({ queryKey: ['session_sets', id] });
+      for (const key of ['session_history', 'workout_sessions', 'active_session',
+        'weekly_volume', 'exercise_progress', 'logged_exercises', 'last_performance']) {
+        qc.invalidateQueries({ queryKey: [key] });
+      }
+    },
+  });
+}
+
 export type SessionSummary = WorkoutSession & {
   set_count: number;
   exercise_count: number;
