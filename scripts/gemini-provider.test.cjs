@@ -16,7 +16,7 @@ function loadProvider(fetch, entry = '../supabase/functions/coach/provider.ts') 
     const exports = {};
     cache.set(filename, exports);
     vm.runInNewContext(compiled.outputText, {
-      exports, fetch, AbortSignal,
+      exports, fetch, AbortSignal, setTimeout: (callback) => { callback(); return 0; },
       require: (specifier) => load(path.resolve(path.dirname(filename), specifier)),
     }, { filename });
     return exports;
@@ -62,7 +62,7 @@ test('rejects invalid histories and bounds retained history', () => {
 test('reports billing, quota, model access, and empty responses safely', async () => {
   for (const [status, message, expected] of [
     [429, 'quota exceeded', 429], [429, 'prepayment credits depleted', 503],
-    [403, 'bad key', 503], [404, 'model missing', 503], [500, 'internal secret', 502],
+    [403, 'bad key', 503], [404, 'model missing', 503], [500, 'internal secret', 503],
   ]) {
     const provider = loadProvider(async () => ({ ok: false, status,
       json: async () => ({ error: { message } }) }));
@@ -93,4 +93,30 @@ test('uses separate free search model and requires grounded source URLs', async 
     candidates: [{ content: { parts: [{ text: 'An unsupported guess' }] } }],
   }) }), '../supabase/functions/_shared/gemini.ts');
   await assert.rejects(() => ungrounded.searchNutrition('test-key', 'Meal'), (error) => error.status === 502);
+});
+
+test('retries a temporary 503 once on the same model and returns the recovered answer', async () => {
+  const calls = [];
+  const provider = loadProvider(async (url) => {
+    calls.push(url);
+    if (calls.length === 1) return { ok: false, status: 503 };
+    return { ok: true, status: 200, json: async () => ({ candidates: [{
+      content: { parts: [{ text: 'Recovered answer' }] }, finishReason: 'STOP',
+    }] }) };
+  });
+  assert.equal(await provider.askGemini('test-key', 'context', [{ role: 'user', content: 'hello' }]), 'Recovered answer');
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0], calls[1]);
+});
+
+test('does not retry quota or billing errors and bounds server retries', async () => {
+  for (const [status, message, attempts] of [[429, 'quota', 1], [429, 'prepayment credits depleted', 1], [503, 'unavailable', 2]]) {
+    let calls = 0;
+    const provider = loadProvider(async () => {
+      calls++;
+      return { ok: false, status, json: async () => ({ error: { message } }) };
+    });
+    await assert.rejects(() => provider.askGemini('test-key', '', []));
+    assert.equal(calls, attempts);
+  }
 });
