@@ -156,7 +156,7 @@ export default function DashboardScreen() {
 
       {/* Calories + Macros */}
       <View style={styles.section}>
-        <Text style={[styles.sectionHeader, { color: muted }]}>Today's Nutrition</Text>
+        <Text style={[styles.sectionHeader, { color: muted }]}>Today&apos;s Nutrition</Text>
         <View style={[styles.nutritionCard, { backgroundColor: cardBg, borderColor: border }]}>
           {/* Calorie ring */}
           <View style={styles.ringWrap}>

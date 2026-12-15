@@ -123,12 +123,12 @@ export default function CaptureScreen() {
     try {
       const result = await lookupBarcode(barcode);
       applyParsed(result);
-    } catch (e: any) {
+    } catch {
       // Barcode not in OFF — fall back to Gemini with the barcode as description
       try {
         const result = await logFood({ description: `Product barcode: ${barcode}`, useWebSearch: true });
         applyParsed(result);
-      } catch (e2: any) {
+      } catch {
         Alert.alert('Not found', `Could not find barcode ${barcode}. Try typing the product name instead.`);
         setPhase('input');
         scanLock.current = false;

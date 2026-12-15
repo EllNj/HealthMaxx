@@ -14,6 +14,8 @@ import { queryClient } from '@/src/lib/queryClient';
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: false,
   }),
@@ -41,7 +43,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     if (session) {
       Notifications.requestPermissionsAsync().catch(() => {});
     }
-  }, [!!session]);
+  }, [session]);
 
   if (loading) {
     return (

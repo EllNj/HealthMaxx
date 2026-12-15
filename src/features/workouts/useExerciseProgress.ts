@@ -42,13 +42,23 @@ export function useExerciseProgress(
 
       if (error) throw error;
 
-      const rows = (data ?? []) as {
+      type ProgressRow = {
         weight_kg: number | null;
         reps: number | null;
         is_warmup: boolean;
         completed_at: string;
         session: { user_id: string; started_at: string; ended_at: string | null };
-      }[];
+      };
+      const rows = ((data ?? []) as unknown as {
+        weight_kg: number | null;
+        reps: number | null;
+        is_warmup: boolean;
+        completed_at: string;
+        session: ProgressRow['session'] | ProgressRow['session'][];
+      }[]).flatMap((row): ProgressRow[] => {
+        const session = Array.isArray(row.session) ? row.session[0] : row.session;
+        return session ? [{ ...row, session }] : [];
+      });
 
       if (rows.length === 0) return { points: [], pr: null };
 

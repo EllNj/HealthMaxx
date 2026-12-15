@@ -81,6 +81,7 @@ export default function ActiveSessionScreen() {
   const [removedExerciseIds, setRemovedExerciseIds] = useState<Set<string>>(new Set());
   const startedAt = useRef<number | null>(null);
   const restNotifIdRef = useRef<string | null>(null);
+  const restEndsAt = rest?.endsAt;
 
   const allBlocks = useMemo<SessionExerciseBlock[]>(() => {
     const existing = (blocks ?? []).filter((b) => !removedExerciseIds.has(b.exercise.id));
@@ -117,9 +118,9 @@ export default function ActiveSessionScreen() {
 
   // Recompute remaining from endsAt each tick — snaps correctly on foreground resume
   useEffect(() => {
-    if (!rest) return;
+    if (restEndsAt == null) return;
     const interval = setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((rest.endsAt - Date.now()) / 1000));
+      const remaining = Math.max(0, Math.ceil((restEndsAt - Date.now()) / 1000));
       if (remaining === 0) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         if (restNotifIdRef.current) {
@@ -132,7 +133,7 @@ export default function ActiveSessionScreen() {
       }
     }, 500);
     return () => clearInterval(interval);
-  }, [rest?.endsAt]);
+  }, [restEndsAt]);
 
   // When app comes back to foreground, force a re-render to snap the timer
   useEffect(() => {

@@ -7,14 +7,27 @@ export function useAuth() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
-    });
+    let mounted = true;
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
+      if (mounted) {
+        setSession(s);
+        setLoading(false);
+      }
     });
-    return () => sub.subscription.unsubscribe();
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted) return;
+      setSession(error ? null : data.session);
+      setLoading(false);
+    }).catch(() => {
+      if (mounted) {
+        setSession(null);
+        setLoading(false);
+      }
+    });
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   return { session, loading };

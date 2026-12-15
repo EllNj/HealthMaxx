@@ -36,7 +36,6 @@ export function ExerciseBlock({ block, sessionId, sets, scheme, onSetLogged, onR
 
   const [extraRows, setExtraRows] = useState(0);
   const [sessionPrefill, setSessionPrefill] = useState<{ reps: number; weight_kg: number } | null>(null);
-  const loggedSetNumbers = new Set(exerciseSets.map((s) => s.set_number));
   const maxLoggedSet = exerciseSets.reduce((m, s) => Math.max(m, s.set_number), 0);
   const totalRows = Math.max(block.target_sets, maxLoggedSet) + extraRows;
 
@@ -171,7 +170,7 @@ function computePlates(displayWeight: number, unit: 'kg' | 'lbs'): string | null
   if (eachSide < 0.01) return null;
 
   let remaining = eachSide;
-  const used: Array<{ weight: number; count: number }> = [];
+  const used: { weight: number; count: number }[] = [];
   for (const plate of plates) {
     const count = Math.floor(remaining / plate + 0.001);
     if (count > 0) {
@@ -234,7 +233,6 @@ function SetRow({
   const [weightTouched, setWeightTouched] = useState(false);
 
   const [editing, setEditing] = useState(false);
-  const isLogged = !!logged && !editing;
 
   const repsColor = repsTouched ? textColor : muted;
   const weightColor = weightTouched ? textColor : muted;
@@ -245,6 +243,14 @@ function SetRow({
     if (Math.abs(diff) < 0.05) return null;
     return diff;
   }, [logged, prefill]);
+
+  const displayReps = repsTouched ? reps : prefilledReps;
+  const displayWeight = weightTouched ? weight : prefilledWeight;
+  const plateHint = useMemo(() => {
+    const w = parseFloat(displayWeight);
+    if (!Number.isFinite(w) || w <= 0) return null;
+    return computePlates(w, unit);
+  }, [displayWeight, unit]);
 
   const onTick = async () => {
     const r = parseInt(repsTouched ? reps : prefilledReps, 10);
@@ -321,14 +327,6 @@ function SetRow({
       </Pressable>
     );
   }
-
-  const displayReps = repsTouched ? reps : prefilledReps;
-  const displayWeight = weightTouched ? weight : prefilledWeight;
-  const plateHint = useMemo(() => {
-    const w = parseFloat(displayWeight);
-    if (!Number.isFinite(w) || w <= 0) return null;
-    return computePlates(w, unit);
-  }, [displayWeight, unit]);
 
   return (
     <View style={[setStyles.rowOuter, { borderBottomColor: border }]}>

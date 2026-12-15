@@ -66,7 +66,7 @@ export function TimerFAB() {
         setRemaining((r) => {
           if (r <= 1) {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-            cancelFinishNotification();
+            cancelFinishNotification(notifIdRef.current);
             notifIdRef.current = null;
             setMode('idle');
             return 0;

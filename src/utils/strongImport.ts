@@ -181,7 +181,6 @@ export async function importStrongCsv(
     skippedRows,
   };
 }
-
 function parseStrongDate(raw: string): Date {
   // "2024-01-15 07:30:00" or "2024-01-15"
   const s = raw.trim().replace(' ', 'T');
@@ -189,15 +188,3 @@ function parseStrongDate(raw: string): Date {
   return isNaN(d.getTime()) ? new Date() : d;
 }
 
-function parseDuration(raw: string | undefined): number | null {
-  if (!raw) return null;
-  // Strong exports duration as seconds integer or "1h 30m" style
-  const asInt = parseInt(raw, 10);
-  if (Number.isFinite(asInt) && asInt > 0) return asInt;
-  const match = raw.match(/(?:(\d+)h)?\s*(?:(\d+)m)?/);
-  if (!match) return null;
-  const h = parseInt(match[1] ?? '0', 10);
-  const m = parseInt(match[2] ?? '0', 10);
-  const total = h * 3600 + m * 60;
-  return total > 0 ? total : null;
-}
