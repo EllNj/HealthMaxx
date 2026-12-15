@@ -18,7 +18,7 @@ import Markdown from 'react-native-markdown-display';
 import { Colors } from '@/constants/theme';
 import { askCoach } from '@/src/lib/coach';
 import type { NutritionGoals } from '@/src/features/profile/useProfile';
-import { useRecentFoodEntries } from './useFoodEntries';
+import { localDateString, useRecentFoodEntries } from './useFoodEntries';
 
 type Props = {
   visible: boolean;
@@ -46,7 +46,7 @@ function buildPrompt(
       ? `So far today I've had:\n${todayFoods
           .map((e) => `- ${e.description ?? 'Unknown'} (${e.calories} kcal, ${Math.round(e.protein_g)}g P)`)
           .join('\n')}\nToday's running total: ${Math.round(todayTotal.cal)} kcal, ${Math.round(todayTotal.p)}g protein.`
-      : "I haven't eaten anything today yet.";
+      : 'I have no food logged today; this does not necessarily mean I have not eaten.';
 
   // Deduplicate recent foods by description, summing occurrences
   const freq = new Map<string, { count: number; avgCal: number; avgP: number }>();
@@ -94,7 +94,7 @@ export function MealPlannerSheet({ visible, onClose, userId, goals, scheme }: Pr
 
   const { data: recentEntries } = useRecentFoodEntries(userId, 14);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateString();
   const todayEntries = (recentEntries ?? []).filter((e) => e.logged_for_date === today);
 
   const onGenerate = async () => {

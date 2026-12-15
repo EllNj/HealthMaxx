@@ -16,5 +16,8 @@ export async function askCoach(messages: ChatMessage[]): Promise<string> {
     throw new Error(error.message ?? String(error));
   }
   if (data?.error) throw new Error(data.error);
-  return data.reply as string;
+  if (typeof data?.reply !== 'string' || !data.reply.trim()) {
+    throw new Error('The coach returned no answer. Please try again.');
+  }
+  return data.reply;
 }
