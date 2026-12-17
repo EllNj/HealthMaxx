@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -9,17 +9,19 @@ import type { SessionExerciseBlock } from './useSessions';
 import { useDeleteSet, useLogSet, useUpdateSet } from './useSessions';
 import { useLastPerformance } from './useLastPerformance';
 import type { WorkoutSet } from './types.session';
+import type { SetTarget } from './nextSet';
 
 type Props = {
   block: SessionExerciseBlock;
   sessionId: string;
   sets: WorkoutSet[];
   scheme: 'light' | 'dark';
-  onSetLogged: (restSeconds: number, exerciseId: string, setNum: number) => void;
+  onSetLogged: (restSeconds: number, set: WorkoutSet) => void;
+  onSetTargetChange: (exerciseId: string, setNum: number, target: SetTarget | null) => void;
   onRemove?: () => void;
 };
 
-export function ExerciseBlock({ block, sessionId, sets, scheme, onSetLogged, onRemove }: Props) {
+export function ExerciseBlock({ block, sessionId, sets, scheme, onSetLogged, onSetTargetChange, onRemove }: Props) {
   const c = Colors[scheme];
   const border = c.border;
   const muted = c.muted;
@@ -117,7 +119,8 @@ export function ExerciseBlock({ block, sessionId, sets, scheme, onSetLogged, onR
             sessionId={sessionId}
             exerciseId={block.exercise.id}
             scheme={scheme}
-            onLogged={() => onSetLogged(block.rest_seconds, block.exercise.id, setNum)}
+            onLogged={(set) => onSetLogged(block.rest_seconds, set)}
+            onSetTargetChange={onSetTargetChange}
             doneBg={doneBg}
             border={border}
             muted={muted}
@@ -192,7 +195,8 @@ type SetRowProps = {
   sessionId: string;
   exerciseId: string;
   scheme: 'light' | 'dark';
-  onLogged: () => void;
+  onLogged: (set: WorkoutSet) => void;
+  onSetTargetChange: Props['onSetTargetChange'];
   doneBg: string;
   border: string;
   muted: string;
@@ -210,6 +214,7 @@ function SetRow({
   sessionId,
   exerciseId,
   onLogged,
+  onSetTargetChange,
   doneBg,
   border,
   muted,
@@ -247,6 +252,15 @@ function SetRow({
 
   const displayReps = repsTouched ? reps : prefilledReps;
   const displayWeight = weightTouched ? weight : prefilledWeight;
+  useEffect(() => {
+    const r = Number(displayReps.trim());
+    const w = Number(displayWeight.trim().replace(',', '.'));
+    onSetTargetChange(exerciseId, setNum, {
+      reps: Number.isInteger(r) && r > 0 ? r : null,
+      weight_kg: displayWeight.trim() && Number.isFinite(w) && w >= 0 ? displayToKg(w, unit) : null,
+    });
+    return () => onSetTargetChange(exerciseId, setNum, null);
+  }, [displayReps, displayWeight, exerciseId, setNum, unit, onSetTargetChange]);
   const plateHint = useMemo(() => {
     const w = parseFloat(displayWeight);
     if (!Number.isFinite(w) || w <= 0) return null;
@@ -277,8 +291,8 @@ function SetRow({
       if (logged && editing) {
         await updateSet.mutateAsync({ id: logged.id, ...values });
       } else {
-        await logSet.mutateAsync(values);
-        onLogged();
+        const savedSet = await logSet.mutateAsync(values);
+        onLogged(savedSet);
       }
       setEditing(false);
     } catch (e: any) {

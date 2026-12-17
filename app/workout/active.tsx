@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -21,6 +21,8 @@ import { ExerciseBlock } from '@/src/features/workouts/ExerciseBlock';
 import { ExercisePicker } from '@/src/features/workouts/ExercisePicker';
 import { useRestTimer, type RestTimer } from '@/src/features/workouts/useRestTimer';
 import type { Exercise } from '@/src/features/workouts/types';
+import type { WorkoutSet } from '@/src/features/workouts/types.session';
+import { nextSetLabel, type SetTarget, type SetTargetMap } from '@/src/features/workouts/nextSet';
 import {
   useAbandonSession,
   useFinishSession,
@@ -59,6 +61,15 @@ export default function ActiveSessionScreen() {
   const [removedExerciseIds, setRemovedExerciseIds] = useState<Set<string>>(new Set());
   const startedAt = useRef<number | null>(null);
   const restEndsAt = rest?.endsAt;
+  const setTargets = useRef<SetTargetMap>(new Map());
+  const onSetTargetChange = useCallback((exerciseId: string, setNum: number, target: SetTarget | null) => {
+    if (!target) {
+      setTargets.current.get(exerciseId)?.delete(setNum);
+      return;
+    }
+    if (!setTargets.current.has(exerciseId)) setTargets.current.set(exerciseId, new Map());
+    setTargets.current.get(exerciseId)!.set(setNum, target);
+  }, []);
 
   const allBlocks = useMemo<SessionExerciseBlock[]>(() => {
     const existing = (blocks ?? []).filter((b) => !removedExerciseIds.has(b.exercise.id));
@@ -113,26 +124,11 @@ export default function ActiveSessionScreen() {
     return () => { clearInterval(interval); sub.remove(); };
   }, [restEndsAt]);
 
-  const onSetLogged = (restSeconds: number, exerciseId: string, setNum: number) => {
+  const onSetLogged = (restSeconds: number, completed: WorkoutSet) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     if (restSeconds > 0) {
-      const blockIndex = allBlocks.findIndex((block) => block.exercise.id === exerciseId);
-      const orderedBlocks = [...allBlocks.slice(blockIndex), ...allBlocks.slice(0, blockIndex)];
-      let nextSetLabel = 'Planned sets complete';
-      for (const block of orderedBlocks) {
-        const loggedNumbers = new Set((sets ?? [])
-          .filter((set) => set.exercise_id === block.exercise.id)
-          .map((set) => set.set_number));
-        if (block.exercise.id === exerciseId) loggedNumbers.add(setNum);
-        const nextNumber = Array.from({ length: block.target_sets }, (_, index) => index + 1)
-          .find((number) => !loggedNumbers.has(number));
-        if (nextNumber != null) {
-          nextSetLabel = `${block.exercise.name} · Set ${nextNumber}`;
-          break;
-        }
-      }
       setNow(Date.now());
-      startRest(id, nextSetLabel, restSeconds);
+      startRest(id, nextSetLabel(allBlocks, sets ?? [], completed, setTargets.current), restSeconds);
     }
   };
 
@@ -235,6 +231,7 @@ export default function ActiveSessionScreen() {
               sets={sets}
               scheme={scheme}
               onSetLogged={onSetLogged}
+              onSetTargetChange={onSetTargetChange}
               onRemove={() =>
                 setRemovedExerciseIds((s) => new Set([...s, block.exercise.id]))
               }

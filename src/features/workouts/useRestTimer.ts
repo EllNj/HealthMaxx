@@ -25,7 +25,11 @@ export const useRestTimer = create<RestTimerState>((set, get) => {
     set({ rest, notificationId: null });
     const seconds = Math.max(1, Math.ceil((rest.endsAt - Date.now()) / 1000));
     Notifications.scheduleNotificationAsync({
-      content: { title: 'Rest complete', body: `Next set: ${rest.nextSetLabel}`, sound: true },
+      content: {
+        title: rest.nextSetLabel.startsWith('All planned sets complete') ? 'Rest complete' : 'Rest complete · Next set',
+        body: rest.nextSetLabel,
+        sound: true,
+      },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds },
     }).then((id) => {
       if (get().rest === rest) set({ notificationId: id });
