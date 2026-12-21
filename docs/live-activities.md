@@ -27,7 +27,8 @@ this target. Other platforms and older iOS versions retain the normal workout sc
 The `_shared` sources are included in both targets; React bridge and engine code compile only
 in the app. `LiveActivityIntent` runs in the app process, including when the UI is not open.
 
-No App Group or remote-push entitlement is configured. The workout snapshot is in app-private
+Workout logging does not rely on an App Group or remote pushes. The separate food-sharing feature
+adds an App Group that the widget may inherit. The workout snapshot remains in app-private
 UserDefaults. The current access token is stored in the app's Keychain with
 `WhenUnlockedThisDeviceOnly`; there is no refresh token or service-role credential in the widget.
 Lock Screen interaction may require device authentication. Expired credentials require reopening

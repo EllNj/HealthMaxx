@@ -13,6 +13,7 @@ import { useAuth } from '@/src/features/auth/useAuth';
 import { queryClient } from '@/src/lib/queryClient';
 import { TimerFAB } from '@/src/features/workouts/TimerFAB';
 import { LiveWorkoutManager } from '@/src/features/workouts/LiveWorkoutManager';
+import { FoodCaptureManager } from '@/src/features/food/FoodCaptureManager';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -86,6 +87,7 @@ export default function RootLayout() {
             </Stack>
             <TimerFAB />
             <LiveWorkoutManager />
+            <FoodCaptureManager />
           </View>
         </AuthGate>
         <StatusBar style="auto" />

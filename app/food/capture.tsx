@@ -70,7 +70,8 @@ export default function CaptureScreen() {
   const insets = useSafeAreaInsets();
 
   const { session } = useAuth();
-  const { reviewId } = useLocalSearchParams<{ reviewId?: string }>();
+  const { reviewId, camera, cameraRequest } = useLocalSearchParams<{ reviewId?: string; camera?: string; cameraRequest?: string }>();
+  const cameraLaunched = useRef<string | null>(null);
   const review = useFoodAnalysisJob(session?.user.id, reviewId);
   const queueFood = useQueueFoodAnalysis();
   const approveFood = useApproveFoodAnalysis();
@@ -212,6 +213,32 @@ export default function CaptureScreen() {
       setImageBase64(result.assets[0].base64 ?? null);
     }
   };
+
+  useEffect(() => {
+    const request = cameraRequest ?? 'camera';
+    if (camera !== '1' || reviewId || cameraLaunched.current === request) return;
+    cameraLaunched.current = request;
+    let active = true;
+    let opened = false;
+    setMode('photo');
+    setPhase('input');
+    // Run once per shortcut launch; cancelling the camera leaves normal photo capture available.
+    (async () => {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!active) return;
+      if (!permission.granted) {
+        Alert.alert('Camera permission needed', 'Allow camera access to photograph food.');
+        return;
+      }
+      opened = true;
+      const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7, base64: true, allowsEditing: true });
+      if (active && !result.canceled && result.assets[0]) {
+        setImageUri(result.assets[0].uri);
+        setImageBase64(result.assets[0].base64 ?? null);
+      }
+    })().catch(() => { if (active) Alert.alert('Could not open camera', 'Use Take photo to try again.'); });
+    return () => { active = false; if (!opened) cameraLaunched.current = null; };
+  }, [camera, cameraRequest, reviewId]);
 
   const onParse = async () => {
     if (mode === 'text' && !textInput.trim()) {

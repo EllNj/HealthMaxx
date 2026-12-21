@@ -6,6 +6,7 @@ module.exports = {
   bundleIdentifier: '.workout',
   deploymentTarget: '17.0',
   frameworks: ['ActivityKit', 'AppIntents', 'SwiftUI', 'WidgetKit', 'Security', 'UserNotifications'],
-  // No App Groups or APNs entitlements: actions execute in the main app process.
+  // No APNs entitlement; workout actions execute in the main app process.
+  // The plugin may inherit the main app's food-import App Group.
   entitlements: {},
 };

@@ -36,6 +36,7 @@ import { useWeeklyNutrition } from '@/src/features/food/useWeeklyNutrition';
 import { useProfile, useUpdateGoals, type NutritionGoals } from '@/src/features/profile/useProfile';
 import { MealPlannerSheet } from '@/src/features/food/MealPlannerSheet';
 import { FoodAnalysisInbox } from '@/src/features/food/FoodAnalysisInbox';
+import { FoodCaptureHelp } from '@/src/features/food/FoodCaptureHelp';
 
 const RING_SIZE = 160;
 const STROKE = 14;
@@ -337,6 +338,7 @@ export default function FoodScreen() {
         )}
 
         <FoodAnalysisInbox userId={userId} />
+        <FoodCaptureHelp />
 
         {/* Entry list */}
         <View style={styles.section}>

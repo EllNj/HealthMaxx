@@ -70,5 +70,5 @@ while processing. Native rebuilding is still needed to install these UI changes 
 
 ## Siri and sharing
 
-App Intents and a Photos share extension can feed this same draft queue in a later native change.
-They are not implemented by this change. Keep the same review requirement for voice/photo imports.
+App Intents and the Photos share extension feed this same draft queue through enqueue-only device
+credentials. See `siri-and-sharing.md` for setup, behavior, and native verification requirements.

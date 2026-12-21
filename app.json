@@ -11,7 +11,12 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.ellisnjie.healthmaxx",
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.com.ellisnjie.healthmaxx"],
+        "keychain-access-groups": ["$(AppIdentifierPrefix)com.ellisnjie.healthmaxx", "$(AppIdentifierPrefix)com.ellisnjie.healthmaxx.capture"]
+      },
       "infoPlist": {
+        "HealthMaxxCaptureKeychainGroup": "com.ellisnjie.healthmaxx.capture",
         "NSSupportsLiveActivities": true,
         "ITSAppUsesNonExemptEncryption": false
       }
