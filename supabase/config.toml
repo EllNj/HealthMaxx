@@ -1,0 +1,3 @@
+[functions.process-food-queue]
+# Keep gateway JWT verification as well as the handler's user/worker authorization.
+verify_jwt = true

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
@@ -34,6 +35,7 @@ import { useSavedMeals, useDeleteSavedMeal, type SavedMeal } from '@/src/feature
 import { useWeeklyNutrition } from '@/src/features/food/useWeeklyNutrition';
 import { useProfile, useUpdateGoals, type NutritionGoals } from '@/src/features/profile/useProfile';
 import { MealPlannerSheet } from '@/src/features/food/MealPlannerSheet';
+import { FoodAnalysisInbox } from '@/src/features/food/FoodAnalysisInbox';
 
 const RING_SIZE = 160;
 const STROKE = 14;
@@ -51,6 +53,7 @@ export default function FoodScreen() {
   const insets = useSafeAreaInsets();
 
   const { session } = useAuth();
+  const qc = useQueryClient();
   const userId = session?.user.id;
 
   const [viewDate, setViewDate] = useState(() => localDateString());
@@ -60,7 +63,7 @@ export default function FoodScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = async () => {
     setRefreshing(true);
-    await refetchEntries();
+    await Promise.allSettled([refetchEntries(), qc.invalidateQueries({ queryKey: ['food_analysis', userId] })]);
     setRefreshing(false);
   };
 
@@ -332,6 +335,8 @@ export default function FoodScreen() {
             </ScrollView>
           </View>
         )}
+
+        <FoodAnalysisInbox userId={userId} />
 
         {/* Entry list */}
         <View style={styles.section}>

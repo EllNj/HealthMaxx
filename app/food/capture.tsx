@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
-import { router, Stack } from 'expo-router';
-import { useRef, useState } from 'react';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { uuid } from 'expo-modules-core';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -21,9 +22,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/src/features/auth/useAuth';
-import { useLogFood } from '@/src/features/food/useFoodEntries';
+import { localDateString, useLogFood } from '@/src/features/food/useFoodEntries';
+import { useApproveFoodAnalysis, useFoodAnalysisJob, useQueueFoodAnalysis } from '@/src/features/food/useFoodAnalysis';
 import { useSaveMeal } from '@/src/features/food/useSavedMeals';
-import { logFood, type ParsedMeal } from '@/src/lib/gemini';
+import type { ParsedMeal } from '@/src/lib/gemini';
 
 type InputMode = 'text' | 'photo' | 'barcode';
 type Phase = 'input' | 'scanning' | 'parsing' | 'confirm' | 'saving';
@@ -68,6 +70,15 @@ export default function CaptureScreen() {
   const insets = useSafeAreaInsets();
 
   const { session } = useAuth();
+  const { reviewId } = useLocalSearchParams<{ reviewId?: string }>();
+  const review = useFoodAnalysisJob(session?.user.id, reviewId);
+  const queueFood = useQueueFoodAnalysis();
+  const approveFood = useApproveFoodAnalysis();
+  const requestRef = useRef<{ id: string; description: string; image?: string; date: string } | null>(null);
+  const queueBusy = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const loadedReview = useRef<string | null>(null);
   const logFoodMutation = useLogFood();
   const saveMealMutation = useSaveMeal();
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
@@ -101,6 +112,43 @@ export default function CaptureScreen() {
     setPhase('confirm');
   };
 
+  useEffect(() => {
+    const job = review.data;
+    if (job?.status !== 'review' || !job.result || loadedReview.current === job.id) return;
+    loadedReview.current = job.id;
+    setParsed(job.result);
+    setEditName(job.description || job.result.items.map((item) => item.name).join(', '));
+    setEditCal(String(Math.round(job.result.total.calories)));
+    setEditPro(String(job.result.total.protein_g));
+    setEditCarbs(String(job.result.total.carbs_g));
+    setEditFat(String(job.result.total.fat_g));
+    setMode(job.input_type);
+    if (job.image_base64) setImageUri(`data:image/jpeg;base64,${job.image_base64}`);
+    setPhase('confirm');
+  }, [review.data]);
+
+  const queueMeal = async (description: string, image?: string, useWebSearch = true) => {
+    if (!session?.user.id || queueBusy.current || !mounted.current) return;
+    queueBusy.current = true;
+    setPhase('parsing');
+    try {
+      if ((image?.length ?? 0) > 8_000_000) throw new Error('This photo is too large. Choose a smaller photo and try again.');
+      if (description.length > 4000) throw new Error('Please shorten the food description to 4,000 characters.');
+      if (!requestRef.current || requestRef.current.description !== description || requestRef.current.image !== image) {
+        requestRef.current = { id: Platform.OS === 'web' ? globalThis.crypto.randomUUID() : uuid.v4(),
+          description, image, date: localDateString() };
+      }
+      await queueFood.mutateAsync({ userId: session.user.id, description, imageBase64: image,
+        useWebSearch, requestId: requestRef.current.id, loggedForDate: requestRef.current.date });
+      if (mounted.current) router.back();
+    } catch (error) {
+      if (!mounted.current) return;
+      Alert.alert('Meal was not saved', error instanceof Error ? error.message : 'Please try again.');
+      setPhase('input');
+      scanLock.current = false;
+    } finally { queueBusy.current = false; }
+  };
+
   const onSwitchMode = async (m: InputMode) => {
     if (m === 'barcode' && !cameraPermission?.granted) {
       const { granted } = await requestCameraPermission();
@@ -124,15 +172,8 @@ export default function CaptureScreen() {
       const result = await lookupBarcode(barcode);
       applyParsed(result);
     } catch {
-      // Barcode not in OFF — fall back to Gemini with the barcode as description
-      try {
-        const result = await logFood({ description: `Product barcode: ${barcode}`, useWebSearch: true });
-        applyParsed(result);
-      } catch {
-        Alert.alert('Not found', `Could not find barcode ${barcode}. Try typing the product name instead.`);
-        setPhase('input');
-        scanLock.current = false;
-      }
+      // Save a draft first; Gemini lookup continues without keeping this screen open.
+      await queueMeal(`Product barcode: ${barcode}`);
     }
   };
 
@@ -181,28 +222,19 @@ export default function CaptureScreen() {
       Alert.alert('No photo', 'Take or pick a photo first.');
       return;
     }
-    setPhase('parsing');
-    try {
-      const result = await logFood({
-        description: mode === 'text' ? textInput.trim() : (photoNote.trim() || undefined),
-        imageBase64: imageBase64 ?? undefined,
-        useWebSearch: mode === 'text',
-      });
-      applyParsed(result);
-    } catch (e: any) {
-      Alert.alert('Parse failed', e.message ?? String(e));
-      setPhase('input');
-    }
+    await queueMeal(mode === 'text' ? textInput.trim() : photoNote.trim(),
+      mode === 'photo' ? imageBase64 ?? undefined : undefined, mode === 'text');
   };
 
   const onConfirm = async () => {
     if (!parsed || !session?.user.id) return;
-    const cal = parseInt(editCal, 10);
-    const pro = parseFloat(editPro);
-    const carbs = parseFloat(editCarbs);
-    const fat = parseFloat(editFat);
-    if (!Number.isFinite(cal) || !Number.isFinite(pro) || !Number.isFinite(carbs) || !Number.isFinite(fat)) {
-      Alert.alert('Invalid values', 'Check all macro fields are numbers.');
+    const readNumber = (text: string) => text.trim() ? Number(text.trim().replace(',', '.')) : NaN;
+    const cal = Math.round(readNumber(editCal));
+    const pro = readNumber(editPro);
+    const carbs = readNumber(editCarbs);
+    const fat = readNumber(editFat);
+    if ([cal, pro, carbs, fat].some((value) => !Number.isFinite(value) || value < 0 || value > 1_000_000)) {
+      Alert.alert('Invalid values', 'Nutrition values must be nonnegative numbers.');
       return;
     }
     setPhase('saving');
@@ -217,7 +249,9 @@ export default function CaptureScreen() {
       },
     };
     try {
-      await logFoodMutation.mutateAsync({
+      if (reviewId) await approveFood.mutateAsync({ id: reviewId, userId: session.user.id,
+        description: editName.trim() || 'Food entry', parsed: finalParsed });
+      else await logFoodMutation.mutateAsync({
         userId: session.user.id,
         description: editName.trim() || 'Food entry',
         inputType: mode === 'barcode' ? 'text' : mode,
@@ -225,7 +259,7 @@ export default function CaptureScreen() {
         parsed: finalParsed,
       });
       if (saveAsMeal) {
-        await saveMealMutation.mutateAsync({
+        try { await saveMealMutation.mutateAsync({
           user_id: session.user.id,
           name: editName.trim() || 'Saved meal',
           calories: cal,
@@ -236,7 +270,9 @@ export default function CaptureScreen() {
           sugar_g: finalParsed.total.sugar_g ?? null,
           saturated_fat_g: finalParsed.total.saturated_fat_g ?? null,
           sodium_mg: finalParsed.total.sodium_mg ?? null,
-        });
+        }); } catch {
+          Alert.alert('Meal logged', 'The entry was logged, but could not be saved as a quick-log meal.');
+        }
       }
       router.back();
     } catch (e: any) {
@@ -246,6 +282,7 @@ export default function CaptureScreen() {
   };
 
   const onBack = () => {
+    if (reviewId || phase === 'parsing' || phase === 'saving') { router.back(); return; }
     if (phase === 'confirm') { setPhase('input'); scanLock.current = false; return; }
     router.back();
   };
@@ -255,6 +292,18 @@ export default function CaptureScreen() {
     { key: 'photo', icon: 'camera', label: 'Photo' },
     { key: 'barcode', icon: 'barcode-outline', label: 'Barcode' },
   ];
+
+  if (reviewId && !parsed) return (
+    <View style={{ flex: 1, backgroundColor: c.background, paddingTop: insets.top + 24, padding: 24 }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      {review.isPending ? <ActivityIndicator color={c.tint} /> :
+        <Text style={{ color: c.text }}>{review.isError ? 'Could not load this meal. Return to Food and try again.'
+          : 'This meal is no longer waiting for review.'}</Text>}
+      <Pressable onPress={() => router.back()} style={{ paddingVertical: 20 }}>
+        <Text style={{ color: c.tint }}>Back to Food</Text>
+      </Pressable>
+    </View>
+  );
 
   return (
     <KeyboardAvoidingView
@@ -409,14 +458,14 @@ export default function CaptureScreen() {
                   ) : (
                     <>
                       <Ionicons name="sparkles" size={18} color={onTint} />
-                      <Text style={[styles.parseBtnText, { color: onTint }]}>Parse with AI</Text>
+                      <Text style={[styles.parseBtnText, { color: onTint }]}>Save for analysis</Text>
                     </>
                   )}
                 </Pressable>
               )}
               {phase === 'parsing' && mode !== 'barcode' && (
                 <Text style={[styles.parsingNote, { color: muted }]}>
-                  {mode === 'text' ? 'Querying Gemini with web search…' : 'Analysing photo…'}
+                  Saving your meal. Analysis will continue in the background.
                 </Text>
               )}
             </>
@@ -488,6 +537,9 @@ export default function CaptureScreen() {
               {parsed.notes ? (
                 <Text style={[styles.notes, { color: muted }]}>{parsed.notes}</Text>
               ) : null}
+              {reviewId && <Text style={[styles.notes, { color: c.tint }]}>
+                Check the portions and nutrition. This meal is excluded from totals until you approve it.
+              </Text>}
 
               <View style={styles.confidenceRow}>
                 <Text style={[styles.confidenceLabel, { color: muted }]}>
