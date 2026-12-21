@@ -28,7 +28,7 @@ struct LogFoodInHealthMaxx: AppIntent {
   }
 }
 
-@available(iOS 17.0, *)
+@available(iOS 18.0, *)
 struct SendFoodPhotoToHealthMaxx: AppIntent {
   static var title: LocalizedStringResource = "Send food photo to HealthMaxx"
   static var description = IntentDescription("Use after Take Photo or Select Photos in Shortcuts. Nutrition waits for your review.")

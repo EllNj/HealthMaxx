@@ -12,7 +12,7 @@ Requires iOS 17 or later; Expo Go and older IPAs do not contain the share target
 - In **Photos**, choose one photo, then **Share → HealthMaxx**. If missing, use **More** to enable
   the extension. Add an optional portion note and tap Save for analysis, then Done.
 - In **Shortcuts**, chain **Take Photo** or **Select Photos** (one image) into **Send food photo
-  to HealthMaxx**. The action accepts an image and an optional note. Siri can run the saved shortcut
+  to HealthMaxx** (iOS 18+). The file-type parameter uses Apple's iOS 18 API. The action accepts an image and an optional note. Siri can run the saved shortcut
   using the shortcut's name. The image is provided by Shortcuts; no separate library scan occurs.
 
 The registered intents bring HealthMaxx to the foreground. The Photos extension can send without
