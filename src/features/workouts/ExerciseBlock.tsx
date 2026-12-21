@@ -96,6 +96,13 @@ export function ExerciseBlock({ block, sessionId, sets, scheme, onSetLogged, onS
         )}
       </View>
 
+      {!!block.notes?.trim() && (
+        <View style={{ flexDirection: 'row', gap: 6, paddingBottom: 12 }}>
+          <Ionicons name="document-text-outline" size={14} color={muted} />
+          <Text style={{ flex: 1, color: muted, fontSize: 13, lineHeight: 19 }}>{block.notes.trim()}</Text>
+        </View>
+      )}
+
       <View style={[styles.headerRow, { borderBottomColor: border }]}>
         <Text style={[styles.hCell, styles.hNum, { color: muted }]}>SET</Text>
         <Text style={[styles.hCell, styles.hInput, { color: muted }]}>REPS</Text>
@@ -116,6 +123,7 @@ export function ExerciseBlock({ block, sessionId, sets, scheme, onSetLogged, onS
             prefill={prefill}
             sessionPrefill={logged ? null : sessionPrefill}
             unit={block.exercise.display_unit}
+            showPlates={block.exercise.equipment === 'barbell'}
             sessionId={sessionId}
             exerciseId={block.exercise.id}
             scheme={scheme}
@@ -192,6 +200,7 @@ type SetRowProps = {
   prefill: WorkoutSet | null;
   sessionPrefill: { reps: number; weight_kg: number } | null;
   unit: 'kg' | 'lbs';
+  showPlates: boolean;
   sessionId: string;
   exerciseId: string;
   scheme: 'light' | 'dark';
@@ -211,6 +220,7 @@ function SetRow({
   prefill,
   sessionPrefill,
   unit,
+  showPlates,
   sessionId,
   exerciseId,
   onLogged,
@@ -245,10 +255,10 @@ function SetRow({
 
   const overloadDiff = useMemo(() => {
     if (!logged || !prefill || logged.weight_kg == null || prefill.weight_kg == null) return null;
-    const diff = Math.round((logged.weight_kg - prefill.weight_kg) * 10) / 10;
+    const diff = Math.round((kgToDisplay(logged.weight_kg - prefill.weight_kg, unit) ?? 0) * 10) / 10;
     if (Math.abs(diff) < 0.05) return null;
     return diff;
-  }, [logged, prefill]);
+  }, [logged, prefill, unit]);
 
   const displayReps = repsTouched ? reps : prefilledReps;
   const displayWeight = weightTouched ? weight : prefilledWeight;
@@ -262,10 +272,10 @@ function SetRow({
     return () => onSetTargetChange(exerciseId, setNum, null);
   }, [displayReps, displayWeight, exerciseId, setNum, unit, onSetTargetChange]);
   const plateHint = useMemo(() => {
-    const w = parseFloat(displayWeight);
-    if (!Number.isFinite(w) || w <= 0) return null;
+    const w = Number(displayWeight.trim().replace(',', '.'));
+    if (!showPlates || !Number.isFinite(w) || w <= 0) return null;
     return computePlates(w, unit);
-  }, [displayWeight, unit]);
+  }, [displayWeight, unit, showPlates]);
 
   const onTick = async () => {
     if (logSet.isPending || updateSet.isPending) return;
@@ -355,6 +365,7 @@ function SetRow({
           <Text style={{ color: muted, fontSize: 14, fontWeight: '600', textAlign: 'center' }}>{setNum}</Text>
         </View>
         <TextInput
+          accessibilityLabel={`Reps for set ${setNum}`}
           style={[setStyles.input, { color: repsColor, borderColor: border }]}
           value={displayReps}
           placeholder="–"
@@ -365,6 +376,7 @@ function SetRow({
           onChangeText={(t) => { setReps(t); setRepsTouched(true); }}
         />
         <TextInput
+          accessibilityLabel={`Weight in ${unit} for set ${setNum}`}
           style={[setStyles.input, { color: weightColor, borderColor: border }]}
           value={displayWeight}
           placeholder="–"
@@ -384,6 +396,23 @@ function SetRow({
           <Ionicons name={editing ? 'checkmark-circle' : 'checkmark-circle-outline'} size={28} color={editing ? tint : muted} />
         </Pressable>
       </View>
+      {prefill?.reps != null && prefill.weight_kg != null && (
+        <Pressable
+          onPress={() => {
+            setReps(String(prefill.reps));
+            setWeight(String(kgToDisplay(prefill.weight_kg, unit) ?? ''));
+            setRepsTouched(true);
+            setWeightTouched(true);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`Reuse previous set ${setNum}: ${prefill.reps} reps at ${formatWeight(prefill.weight_kg, unit)}`}
+          style={({ pressed }) => ({ paddingVertical: 8, paddingHorizontal: 6, opacity: pressed ? 0.5 : 1 })}>
+          <Text style={{ color: muted, fontSize: 12, textAlign: 'center' }}>
+            Previous: {prefill.reps} × {formatWeight(prefill.weight_kg, unit)}
+            <Text style={{ color: tint, fontWeight: '600' }}> · Use</Text>
+          </Text>
+        </Pressable>
+      )}
       {plateHint && (
         <Text style={[setStyles.plateHint, { color: muted }]}>{plateHint}</Text>
       )}

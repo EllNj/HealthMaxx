@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { useIsFocused } from '@react-navigation/native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -22,7 +24,9 @@ import { ExercisePicker } from '@/src/features/workouts/ExercisePicker';
 import { useRestTimer, type RestTimer } from '@/src/features/workouts/useRestTimer';
 import type { Exercise } from '@/src/features/workouts/types';
 import type { WorkoutSet } from '@/src/features/workouts/types.session';
-import { nextSetLabel, type SetTarget, type SetTargetMap } from '@/src/features/workouts/nextSet';
+import { nextSetLabel, suggestedSets, type SetTarget, type SetTargetMap } from '@/src/features/workouts/nextSet';
+import { useLiveWorkout } from '@/src/features/workouts/useLiveWorkout';
+import { liveActivity } from '@/src/features/workouts/liveActivity';
 import {
   useAbandonSession,
   useFinishSession,
@@ -41,6 +45,9 @@ export default function ActiveSessionScreen() {
   const cardBg = c.surface;
   const onTint = c.onTint;
   const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
+  const keepAwake = useLiveWorkout((state) => state.keepAwake);
+  const setKeepAwake = useLiveWorkout((state) => state.setKeepAwake);
 
   const { data: session, isLoading } = useSession(id);
   const { data: blocks } = useSessionBlocks(session);
@@ -62,13 +69,19 @@ export default function ActiveSessionScreen() {
   const startedAt = useRef<number | null>(null);
   const restEndsAt = rest?.endsAt;
   const setTargets = useRef<SetTargetMap>(new Map());
+  const [targetVersion, setTargetVersion] = useState(0);
+  const [latestLogged, setLatestLogged] = useState<WorkoutSet | null>(null);
+  const [anchorExerciseId, setAnchorExerciseId] = useState<string>();
+  const { setPlan, status: liveStatus, enabled: liveEnabled, setEnabled: setLiveEnabled } = useLiveWorkout();
   const onSetTargetChange = useCallback((exerciseId: string, setNum: number, target: SetTarget | null) => {
     if (!target) {
       setTargets.current.get(exerciseId)?.delete(setNum);
+      setTargetVersion((value) => value + 1);
       return;
     }
     if (!setTargets.current.has(exerciseId)) setTargets.current.set(exerciseId, new Map());
     setTargets.current.get(exerciseId)!.set(setNum, target);
+    setTargetVersion((value) => value + 1);
   }, []);
 
   const allBlocks = useMemo<SessionExerciseBlock[]>(() => {
@@ -86,6 +99,19 @@ export default function ActiveSessionScreen() {
       }));
     return [...existing, ...extras];
   }, [blocks, adHocExercises, removedExerciseIds]);
+
+  useEffect(() => {
+    if (!session || !blocks || !sets) return;
+    const logged = latestLogged?.session_id === id ? [...sets, latestLogged] : sets;
+    setPlan({ sessionId: id, userId: session.user_id, workoutName: session.name ?? 'Workout',
+      startedAt: new Date(session.started_at).getTime(),
+      sets: suggestedSets(allBlocks, logged, setTargets.current, anchorExerciseId),
+    });
+  }, [session, blocks, sets, id, allBlocks, latestLogged, anchorExerciseId, targetVersion, setPlan]);
+
+  useEffect(() => {
+    if (latestLogged && sets?.some((set) => set.id === latestLogged.id)) setLatestLogged(null);
+  }, [latestLogged, sets]);
 
   useEffect(() => {
     if (session?.started_at) startedAt.current = new Date(session.started_at).getTime();
@@ -125,10 +151,12 @@ export default function ActiveSessionScreen() {
   }, [restEndsAt]);
 
   const onSetLogged = (restSeconds: number, completed: WorkoutSet) => {
+    setLatestLogged(completed);
+    setAnchorExerciseId(completed.exercise_id);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     if (restSeconds > 0) {
       setNow(Date.now());
-      startRest(id, nextSetLabel(allBlocks, sets ?? [], completed, setTargets.current), restSeconds);
+      startRest(id, nextSetLabel(allBlocks, sets ?? [], completed, setTargets.current), restSeconds, completed.exercise_id);
     }
   };
 
@@ -175,6 +203,7 @@ export default function ActiveSessionScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
       <Stack.Screen options={{ headerShown: false }} />
+      {keepAwake && focused && session && !session.ended_at && <WorkoutWakeLock />}
 
       <View
         style={[styles.header, { paddingTop: insets.top + 6, borderBottomColor: border }]}>
@@ -204,6 +233,29 @@ export default function ActiveSessionScreen() {
           <ActivityIndicator color={c.tint} />
         </View>
       )}
+
+      {liveActivity && (
+        <Pressable onPress={() => setLiveEnabled(!liveEnabled)} accessibilityRole="switch"
+          accessibilityState={{ checked: liveEnabled }} accessibilityLabel="Show workout on Lock Screen"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingVertical: 12 }}>
+          <Ionicons name="phone-portrait-outline" size={18} color={c.tint} />
+          <Text style={{ flex: 1, color: muted, fontSize: 13 }}>
+            {liveStatus === 'active' ? 'Live on your Lock Screen' : liveStatus === 'error' ? 'Live Activity unavailable — tap to turn off'
+              : liveStatus === 'disabled' && liveEnabled ? 'Allow Live Activities in iPhone Settings'
+              : liveStatus === 'unavailable' ? 'Live Activity unavailable on this device'
+              : liveEnabled ? 'Preparing Lock Screen workout…' : 'Show workout on Lock Screen'}
+          </Text>
+          <Ionicons name={liveEnabled ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={c.tint} />
+        </Pressable>
+      )}
+
+      <Pressable onPress={() => setKeepAwake(!keepAwake)} accessibilityRole="switch"
+        accessibilityState={{ checked: keepAwake }} accessibilityLabel="Keep screen awake during workout"
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingVertical: 10 }}>
+        <Ionicons name="sunny-outline" size={18} color={keepAwake ? c.tint : muted} />
+        <Text style={{ flex: 1, color: muted, fontSize: 13 }}>Keep screen awake</Text>
+        <Ionicons name={keepAwake ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={keepAwake ? c.tint : muted} />
+      </Pressable>
 
       {session && blocks && sets !== undefined && (
         <ScrollView
@@ -285,6 +337,18 @@ export default function ActiveSessionScreen() {
       </Modal>
     </View>
   );
+}
+
+function WorkoutWakeLock() {
+  const tag = useId();
+  useEffect(() => {
+    let disposed = false;
+    activateKeepAwakeAsync(tag).then(() => {
+      if (disposed) deactivateKeepAwake(tag).catch(() => {});
+    }).catch(() => {});
+    return () => { disposed = true; deactivateKeepAwake(tag).catch(() => {}); };
+  }, [tag]);
+  return null;
 }
 
 function RestBar({

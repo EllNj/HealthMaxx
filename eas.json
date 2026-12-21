@@ -3,6 +3,9 @@
     "version": ">= 16.0.0"
   },
   "build": {
+    "simulator": {
+      "ios": { "simulator": true, "buildConfiguration": "Release" }
+    },
     "preview": {
       "ios": {
         "simulator": false,

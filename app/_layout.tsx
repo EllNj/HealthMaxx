@@ -12,6 +12,7 @@ import { Colors } from '@/constants/theme';
 import { useAuth } from '@/src/features/auth/useAuth';
 import { queryClient } from '@/src/lib/queryClient';
 import { TimerFAB } from '@/src/features/workouts/TimerFAB';
+import { LiveWorkoutManager } from '@/src/features/workouts/LiveWorkoutManager';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -84,6 +85,7 @@ export default function RootLayout() {
               <Stack.Screen name="auth" options={{ headerShown: false }} />
             </Stack>
             <TimerFAB />
+            <LiveWorkoutManager />
           </View>
         </AuthGate>
         <StatusBar style="auto" />
