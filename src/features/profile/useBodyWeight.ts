@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { supabase } from '@/src/lib/supabase';
+import { localDateString } from '@/src/utils/dates';
 
 export type BodyWeightLog = {
   id: string;
@@ -10,13 +11,6 @@ export type BodyWeightLog = {
   notes: string | null;
   created_at: string;
 };
-
-function localDateString(date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
 
 export function useBodyWeightLogs(userId: string | undefined, days = 30) {
   return useQuery({

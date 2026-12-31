@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { supabase } from '@/src/lib/supabase';
+import { localDateString } from '@/src/utils/dates';
 import type { ParsedMeal } from '@/src/lib/gemini';
+
+export { localDateString } from '@/src/utils/dates';
 
 export type FoodEntry = {
   id: string;
@@ -32,13 +35,6 @@ export type DayTotals = {
   saturated_fat_g: number;
   sodium_mg: number;
 };
-
-export function localDateString(date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
 
 export function useEntriesForDate(userId: string | undefined, dateStr: string) {
   return useQuery({

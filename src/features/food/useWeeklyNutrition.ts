@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { supabase } from '@/src/lib/supabase';
+import { localDateString } from '@/src/utils/dates';
 
 export type DayNutrition = {
   date: string;
@@ -10,13 +11,6 @@ export type DayNutrition = {
   carbs_g: number;
   fat_g: number;
 };
-
-function localDateString(date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
 
 export function useWeeklyNutrition(userId: string | undefined) {
   return useQuery({
