@@ -6,6 +6,19 @@ export type WorkoutSession = {
   started_at: string;
   ended_at: string | null;
   notes: string | null;
+  plan_snapshot?: SessionExerciseBlock[] | null;
+};
+
+export type SessionExerciseBlock = {
+  exercise: import('./types').Exercise;
+  template_exercise_id: string | null;
+  target_sets: number;
+  rest_seconds: number;
+  notes: string | null;
+  reps_min?: number | null;
+  reps_max?: number | null;
+  superset_group?: string;
+  order_index: number;
 };
 
 export type WorkoutSet = {

@@ -55,7 +55,7 @@ export const useRestTimer = create<RestTimerState>((set, get) => {
       if (rest) replaceRest({ ...rest, endsAt: Math.max(Date.now() + 1000, rest.endsAt + deltaSeconds * 1000) });
     },
     clearRest: (sessionId) => {
-      if (get().rest?.sessionId !== sessionId) return;
+      if (get().rest && get().rest?.sessionId !== sessionId) return;
       cancelNotification(get().notificationId);
       set({ rest: null, updatedAt: Date.now(), notificationId: null });
     },

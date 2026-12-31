@@ -7,14 +7,10 @@ import type { DisplayUnit, Equipment, Exercise, MuscleGroup } from './types';
 export function useExercises() {
   return useQuery({
     queryKey: ['exercises'],
-    queryFn: async () => {
-      const { data, error } = await supabase
+    queryFn: async ({ signal }) => fetchAllPages<Exercise>((from,to) => supabase
         .from('exercises')
         .select('*')
-        .order('name');
-      if (error) throw error;
-      return data as Exercise[];
-    },
+        .order('name').order('id').range(from,to).abortSignal(signal)),
     staleTime: 1000 * 60 * 10,
   });
 }

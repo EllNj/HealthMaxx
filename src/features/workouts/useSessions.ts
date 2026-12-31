@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { supabase } from '@/src/lib/supabase';
 import type { Exercise } from './types';
-import type { WorkoutSession, WorkoutSet } from './types.session';
+import type { WorkoutSession, WorkoutSet, SessionExerciseBlock } from './types.session';
+export type { SessionExerciseBlock } from './types.session';
 
 export function useSession(id: string | undefined) {
   return useQuery({
@@ -20,24 +21,15 @@ export function useSession(id: string | undefined) {
   });
 }
 
-export type SessionExerciseBlock = {
-  exercise: Exercise;
-  template_exercise_id: string | null;
-  target_sets: number;
-  rest_seconds: number;
-  notes: string | null;
-  order_index: number;
-};
-
 export function useSessionBlocks(session: WorkoutSession | undefined) {
   return useQuery({
-    queryKey: ['session_blocks', session?.id, session?.template_id],
+    queryKey: ['session_blocks', session?.id, session?.template_id, !!session?.plan_snapshot, !!session?.ended_at],
     enabled: !!session,
     queryFn: async () => {
       if (!session) return [];
-      const blocks: SessionExerciseBlock[] = [];
+      const blocks: SessionExerciseBlock[] = [...(session.plan_snapshot ?? [])];
 
-      if (session.template_id) {
+      if (session.template_id && !session.plan_snapshot && !session.ended_at) {
         const { data, error } = await supabase
           .from('template_exercises')
           .select('*, exercise:exercises(*)')
@@ -51,6 +43,8 @@ export function useSessionBlocks(session: WorkoutSession | undefined) {
             target_sets: t.target_sets,
             rest_seconds: t.rest_seconds,
             notes: t.notes,
+            reps_min: t.reps_min,
+            reps_max: t.reps_max,
             order_index: t.order_index,
           });
         }

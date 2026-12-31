@@ -157,11 +157,15 @@ export function useUpdateTemplateExercise() {
       target_sets?: number;
       rest_seconds?: number;
       notes?: string | null;
+      reps_min?: number | null;
+      reps_max?: number | null;
     }) => {
       const patch: Record<string, unknown> = {};
       if (input.target_sets !== undefined) patch.target_sets = input.target_sets;
       if (input.rest_seconds !== undefined) patch.rest_seconds = input.rest_seconds;
       if (input.notes !== undefined) patch.notes = input.notes;
+      if (input.reps_min !== undefined) patch.reps_min = input.reps_min;
+      if (input.reps_max !== undefined) patch.reps_max = input.reps_max;
       const { error } = await supabase
         .from('template_exercises')
         .update(patch)
@@ -195,12 +199,8 @@ export function useReorderTemplateExercises() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { template_id: string; ordered_ids: string[] }) => {
-      const updates = input.ordered_ids.map((id, idx) =>
-        supabase.from('template_exercises').update({ order_index: idx }).eq('id', id)
-      );
-      const results = await Promise.all(updates);
-      const firstError = results.find((r) => r.error)?.error;
-      if (firstError) throw firstError;
+      const {error}=await supabase.rpc('reorder_template_exercises',{p_template_id:input.template_id,p_ids:input.ordered_ids});
+      if(error)throw error;
     },
     onSuccess: (_d, v) => {
       qc.invalidateQueries({ queryKey: ['workout_template', v.template_id] });

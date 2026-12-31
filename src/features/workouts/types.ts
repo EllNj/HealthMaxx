@@ -67,6 +67,8 @@ export type TemplateExercise = {
   target_sets: number;
   rest_seconds: number;
   notes: string | null;
+  reps_min?: number | null;
+  reps_max?: number | null;
 };
 
 export type TemplateExerciseWithExercise = TemplateExercise & {

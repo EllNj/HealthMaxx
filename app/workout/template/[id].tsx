@@ -72,8 +72,15 @@ export default function TemplateEditorScreen() {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          await deleteTemplate.mutateAsync(id as string);
-          router.back();
+          try {
+            await deleteTemplate.mutateAsync(id as string);
+            router.back();
+          } catch (error) {
+            Alert.alert(
+              'Could not delete routine',
+              error instanceof Error ? error.message : 'Please try again.',
+            );
+          }
         },
       },
     ]);
@@ -111,14 +118,13 @@ export default function TemplateEditorScreen() {
         </View>
       )}
 
-      {error && (
-        <Text style={{ color: '#ff6b6b', padding: 16 }}>{(error as Error).message}</Text>
-      )}
+      {error && <Text style={{ color: '#ff6b6b', padding: 16 }}>{(error as Error).message}</Text>}
 
       {data && (
         <KeyboardAvoidingView
           style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
           <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
             <View style={styles.section}>
               <Text style={[styles.label, { color: muted }]}>Name</Text>
@@ -146,15 +152,15 @@ export default function TemplateEditorScreen() {
                   style={({ pressed }) => [
                     styles.addBtn,
                     { backgroundColor: c.tint, opacity: pressed ? 0.7 : 1 },
-                  ]}>
+                  ]}
+                >
                   <Ionicons name="add" size={16} color={onTint} />
                   <Text style={[styles.addBtnText, { color: onTint }]}>Add</Text>
                 </Pressable>
               </View>
 
               {data.exercises.length === 0 && (
-                <View
-                  style={[styles.emptyCard, { backgroundColor: cardBg, borderColor: border }]}>
+                <View style={[styles.emptyCard, { backgroundColor: cardBg, borderColor: border }]}>
                   <Text style={{ color: muted, textAlign: 'center' }}>
                     No exercises yet. Tap{' '}
                     <Text style={{ fontWeight: '600', color: c.text }}>Add</Text>.
@@ -180,8 +186,7 @@ export default function TemplateEditorScreen() {
                       {
                         text: 'Remove',
                         style: 'destructive',
-                        onPress: () =>
-                          removeEx.mutate({ id: row.id, template_id: id as string }),
+                        onPress: () => removeEx.mutate({ id: row.id, template_id: id as string }),
                       },
                     ])
                   }
@@ -196,13 +201,15 @@ export default function TemplateEditorScreen() {
         visible={pickerOpen}
         animationType="slide"
         presentationStyle="pageSheet"
-        onRequestClose={() => setPickerOpen(false)}>
+        onRequestClose={() => setPickerOpen(false)}
+      >
         <View style={{ flex: 1, backgroundColor: c.background }}>
           <View
             style={[
               styles.header,
               { paddingTop: 14, borderBottomColor: border, paddingBottom: 10 },
-            ]}>
+            ]}
+          >
             <Pressable onPress={() => setPickerOpen(false)} hitSlop={10} style={styles.iconBtn}>
               <Text style={{ color: c.tint, fontSize: 16 }}>Cancel</Text>
             </Pressable>
@@ -257,12 +264,31 @@ function TemplateExerciseRow({
   const [sets, setSets] = useState(String(row.target_sets));
   const [rest, setRest] = useState(String(row.rest_seconds));
   const [notes, setNotes] = useState(row.notes ?? '');
+  const [repRange, setRepRange] = useState(row.reps_min ? `${row.reps_min}-${row.reps_max}` : '');
 
   useEffect(() => {
     setSets(String(row.target_sets));
     setRest(String(row.rest_seconds));
     setNotes(row.notes ?? '');
-  }, [row.target_sets, row.rest_seconds, row.notes]);
+    setRepRange(row.reps_min ? `${row.reps_min}-${row.reps_max}` : '');
+  }, [row.target_sets, row.rest_seconds, row.notes, row.reps_min, row.reps_max]);
+  const commitRepRange = () => {
+    if (!repRange.trim()) {
+      updateEx.mutate({ id: row.id, template_id: templateId, reps_min: null, reps_max: null });
+      return;
+    }
+    const match = repRange.trim().match(/^(\d+)\s*(?:[-–]\s*(\d+))?$/);
+    const min = Number(match?.[1]),
+      max = Number(match?.[2] ?? match?.[1]);
+    if (!match || min < 1 || max < min || max > 100) {
+      Alert.alert('Check the rep range', 'Use a range such as 8-12, or one number such as 5.');
+      return;
+    }
+    updateEx.mutate(
+      { id: row.id, template_id: templateId, reps_min: min, reps_max: max },
+      { onError: (error) => Alert.alert('Could not save rep range', error.message) },
+    );
+  };
 
   const commitSets = () => {
     const n = Math.max(1, Math.min(20, parseInt(sets, 10) || row.target_sets));
@@ -272,7 +298,9 @@ function TemplateExerciseRow({
     setSets(String(n));
   };
   const commitRest = () => {
-    const n = Math.max(0, Math.min(600, parseInt(rest, 10) || row.rest_seconds));
+    const value = Number(rest.trim());
+    const n =
+      rest.trim() && Number.isInteger(value) ? Math.max(0, Math.min(600, value)) : row.rest_seconds;
     if (n !== row.rest_seconds) {
       updateEx.mutate({ id: row.id, template_id: templateId, rest_seconds: n });
     }
@@ -291,7 +319,7 @@ function TemplateExerciseRow({
         .filter(Boolean)
         .map((s) => s!.charAt(0).toUpperCase() + s!.slice(1))
         .join(' · '),
-    [row.exercise]
+    [row.exercise],
   );
 
   return (
@@ -312,7 +340,11 @@ function TemplateExerciseRow({
             onPress={() => onMove(-1)}
             disabled={index === 0}
             hitSlop={6}
-            style={({ pressed }) => [rowStyles.moveBtn, { opacity: index === 0 ? 0.3 : pressed ? 0.5 : 1 }]}>
+            style={({ pressed }) => [
+              rowStyles.moveBtn,
+              { opacity: index === 0 ? 0.3 : pressed ? 0.5 : 1 },
+            ]}
+          >
             <Ionicons name="chevron-up" size={18} color={c.text} />
           </Pressable>
           <Pressable
@@ -322,7 +354,8 @@ function TemplateExerciseRow({
             style={({ pressed }) => [
               rowStyles.moveBtn,
               { opacity: index === total - 1 ? 0.3 : pressed ? 0.5 : 1 },
-            ]}>
+            ]}
+          >
             <Ionicons name="chevron-down" size={18} color={c.text} />
           </Pressable>
         </View>
@@ -353,6 +386,16 @@ function TemplateExerciseRow({
           border={border}
         />
       </View>
+      <Field
+        label="Rep range"
+        value={repRange}
+        onChangeText={setRepRange}
+        onBlur={commitRepRange}
+        c={c}
+        muted={muted}
+        border={border}
+        placeholder="e.g. 8-12"
+      />
       <Field
         label="Notes"
         value={notes}

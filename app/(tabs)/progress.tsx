@@ -17,10 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/src/features/auth/useAuth';
-import {
-  useLoggedExercises,
-  useUpdateExercise,
-} from '@/src/features/workouts/useExercises';
+import { useLoggedExercises, useUpdateExercise } from '@/src/features/workouts/useExercises';
 import type { Exercise, MuscleGroup, Equipment } from '@/src/features/workouts/types';
 import { MUSCLE_GROUPS, EQUIPMENT } from '@/src/features/workouts/types';
 
@@ -34,12 +31,20 @@ export default function ProgressScreen() {
   const insets = useSafeAreaInsets();
 
   const { session } = useAuth();
-  const { data: exercises, isLoading, error, refetch, isRefetching } = useLoggedExercises(session?.user.id);
+  const {
+    data: exercises,
+    isLoading,
+    error,
+    refetch,
+    isRefetching,
+  } = useLoggedExercises(session?.user.id);
   const updateExercise = useUpdateExercise();
 
   const [search, setSearch] = useState('');
   const [muscleFilter, setMuscleFilter] = useState<string | null>(null);
-  const [categorisingEx, setCategorisingEx] = useState<(Exercise & { set_count: number }) | null>(null);
+  const [categorisingEx, setCategorisingEx] = useState<(Exercise & { set_count: number }) | null>(
+    null,
+  );
 
   const activeMuscleGroups = useMemo(() => {
     if (!exercises) return [];
@@ -64,6 +69,13 @@ export default function ProgressScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <Text style={[styles.title, { color: c.text }]}>Progress</Text>
         <Text style={[styles.subtitle, { color: muted }]}>Explore your exercise history</Text>
+        <Pressable
+          onPress={() => router.push('/workout/report' as Href)}
+          accessibilityRole="button"
+          style={{ paddingVertical: 12 }}
+        >
+          <Text style={{ color: c.tint, fontWeight: '600' }}>Training report & CSV export →</Text>
+        </Pressable>
       </View>
 
       {/* Search */}
@@ -92,7 +104,8 @@ export default function ProgressScreen() {
           horizontal
           showsHorizontalScrollIndicator={false}
           style={styles.filterScroll}
-          contentContainerStyle={styles.filterRow}>
+          contentContainerStyle={styles.filterRow}
+        >
           {['all', ...activeMuscleGroups].map((g) => {
             const active = g === 'all' ? muscleFilter === null : muscleFilter === g;
             return (
@@ -104,7 +117,8 @@ export default function ProgressScreen() {
                   active
                     ? { backgroundColor: c.tint, borderColor: c.tint }
                     : { backgroundColor: cardBg, borderColor: border },
-                ]}>
+                ]}
+              >
                 <Text style={[styles.chipText, { color: active ? onTint : c.text }]}>
                   {g === 'all' ? 'All' : g.charAt(0).toUpperCase() + g.slice(1)}
                 </Text>
@@ -117,9 +131,13 @@ export default function ProgressScreen() {
       {/* Exercise list */}
       {error && (
         <View style={{ padding: 16, gap: 8 }}>
-          <Text style={{ color: c.text }}>Could not refresh your exercise history. Your saved workouts have not been removed.</Text>
+          <Text style={{ color: c.text }}>
+            Could not refresh your exercise history. Your saved workouts have not been removed.
+          </Text>
           <Pressable onPress={() => refetch()} disabled={isRefetching} accessibilityRole="button">
-            <Text style={{ color: c.tint, fontWeight: '700' }}>{isRefetching ? 'Retrying…' : 'Try again'}</Text>
+            <Text style={{ color: c.tint, fontWeight: '700' }}>
+              {isRefetching ? 'Retrying…' : 'Try again'}
+            </Text>
           </Pressable>
         </View>
       )}
@@ -139,9 +157,13 @@ export default function ProgressScreen() {
         <View style={styles.center}>
           <Text style={{ color: muted }}>No exercises match.</Text>
           <Pressable
-            onPress={() => { setSearch(''); setMuscleFilter(null); }}
+            onPress={() => {
+              setSearch('');
+              setMuscleFilter(null);
+            }}
             accessibilityRole="button"
-            style={{ padding: 12 }}>
+            style={{ padding: 12 }}
+          >
             <Text style={{ color: c.tint, fontWeight: '700' }}>Clear search and filters</Text>
           </Pressable>
         </View>
@@ -216,13 +238,14 @@ function ExerciseRow({
     <Pressable
       onPress={() =>
         router.push(
-          `/workout/progress/${exercise.id}?name=${encodeURIComponent(exercise.name)}` as Href
+          `/workout/progress/${exercise.id}?name=${encodeURIComponent(exercise.name)}` as Href,
         )
       }
       style={({ pressed }) => [
         styles.exCard,
         { backgroundColor: cardBg, borderColor: border, opacity: pressed ? 0.7 : 1 },
-      ]}>
+      ]}
+    >
       <View style={{ flex: 1 }}>
         <Text style={[styles.exName, { color: textColor }]} numberOfLines={2}>
           {exercise.name}
@@ -294,8 +317,12 @@ function CategoriseModal({
                   styles.optionChip,
                   muscle === g
                     ? { backgroundColor: c.tint, borderColor: c.tint }
-                    : { backgroundColor: scheme === 'dark' ? '#151718' : '#fff', borderColor: border },
-                ]}>
+                    : {
+                        backgroundColor: scheme === 'dark' ? '#151718' : '#fff',
+                        borderColor: border,
+                      },
+                ]}
+              >
                 <Text style={[styles.chipText, { color: muscle === g ? onTint : c.text }]}>
                   {g.charAt(0).toUpperCase() + g.slice(1)}
                 </Text>
@@ -315,8 +342,12 @@ function CategoriseModal({
                   styles.optionChip,
                   equipment === e
                     ? { backgroundColor: c.tint, borderColor: c.tint }
-                    : { backgroundColor: scheme === 'dark' ? '#151718' : '#fff', borderColor: border },
-                ]}>
+                    : {
+                        backgroundColor: scheme === 'dark' ? '#151718' : '#fff',
+                        borderColor: border,
+                      },
+                ]}
+              >
                 <Text style={[styles.chipText, { color: equipment === e ? onTint : c.text }]}>
                   {e.charAt(0).toUpperCase() + e.slice(1)}
                 </Text>
@@ -331,10 +362,13 @@ function CategoriseModal({
           style={({ pressed }) => [
             styles.saveBtn,
             { backgroundColor: c.tint, opacity: pressed || saving ? 0.7 : 1, marginTop: 20 },
-          ]}>
-          {saving
-            ? <ActivityIndicator color={onTint} />
-            : <Text style={[styles.saveBtnText, { color: onTint }]}>Save</Text>}
+          ]}
+        >
+          {saving ? (
+            <ActivityIndicator color={onTint} />
+          ) : (
+            <Text style={[styles.saveBtnText, { color: onTint }]}>Save</Text>
+          )}
         </Pressable>
       </View>
     </Modal>
@@ -411,7 +445,13 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   sheetTitle: { fontSize: 17, fontWeight: '700', marginBottom: 16 },
-  sheetLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', marginBottom: 8 },
+  sheetLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    marginBottom: 8,
+  },
   optionRow: { flexDirection: 'row', paddingBottom: 4 },
   optionChip: {
     paddingHorizontal: 14,

@@ -78,7 +78,7 @@ export default function WorkoutsScreen() {
         [
           { text: 'OK', style: 'cancel' },
           { text: 'Resume', onPress: () => router.push(`/workout/active?id=${active.id}` as Href) },
-        ]
+        ],
       );
       return;
     }
@@ -102,7 +102,7 @@ export default function WorkoutsScreen() {
             text: 'Resume',
             onPress: () => router.push(`/workout/active?id=${active.id}` as Href),
           },
-        ]
+        ],
       );
       return;
     }
@@ -120,190 +120,226 @@ export default function WorkoutsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
-    <ScrollView
-      style={{ flex: 1 }}
-      contentContainerStyle={{ paddingBottom: 100 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-    >
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <Text style={[styles.title, { color: c.text }]}>Workouts</Text>
-        <Text style={[styles.subtitle, { color: muted }]}>Plan and log your training</Text>
-      </View>
-
-      {active && (
-        <View style={styles.section}>
-          <Pressable
-            onPress={() => router.push(`/workout/active?id=${active.id}` as Href)}
-            style={({ pressed }) => [
-              styles.resumeCard,
-              { backgroundColor: c.tint, opacity: pressed ? 0.8 : 1 },
-            ]}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.resumeLabel, { color: onTint }]}>IN PROGRESS</Text>
-              <Text style={[styles.resumeTitle, { color: onTint }]} numberOfLines={1}>
-                {active.name ?? 'Workout'}
-              </Text>
-            </View>
-            <Ionicons name="play-forward" size={20} color={onTint} />
-          </Pressable>
-        </View>
-      )}
-
-      {!active && lastUsedTemplate && (
-        <View style={styles.section}>
-          <Pressable
-            onPress={() => onStart(lastUsedTemplate.id, lastUsedTemplate.name)}
-            disabled={startSession.isPending}
-            style={({ pressed }) => [
-              styles.quickStartCard,
-              { backgroundColor: cardBg, borderColor: c.tint, opacity: pressed ? 0.8 : 1 },
-            ]}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.resumeLabel, { color: c.tint }]}>QUICK START</Text>
-              <Text style={[styles.resumeTitle, { color: c.text }]} numberOfLines={1}>
-                {lastUsedTemplate.name}
-              </Text>
-            </View>
-            <Ionicons name="play" size={20} color={c.tint} />
-          </Pressable>
-        </View>
-      )}
-
-      <View style={styles.section}>
-        <View style={styles.sectionHeaderRow}>
-          <Text style={[styles.sectionHeader, { color: c.text }]}>Templates</Text>
-          <Pressable
-            onPress={onNewTemplate}
-            disabled={createTemplate.isPending}
-            hitSlop={10}
-            style={({ pressed }) => [
-              styles.newBtn,
-              { backgroundColor: c.tint, opacity: pressed ? 0.7 : 1 },
-            ]}>
-            <Ionicons name="add" size={16} color={onTint} />
-            <Text style={[styles.newBtnText, { color: onTint }]}>New</Text>
-          </Pressable>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: 100 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      >
+        <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+          <Text style={[styles.title, { color: c.text }]}>Workouts</Text>
+          <Text style={[styles.subtitle, { color: muted }]}>Plan and log your training</Text>
         </View>
 
-        {/* Empty / quick-start workout */}
-        <Pressable
-          onPress={onStartEmpty}
-          disabled={startEmpty.isPending}
-          style={({ pressed }) => [
-            styles.emptyStartBtn,
-            { borderColor: c.tint, opacity: pressed || startEmpty.isPending ? 0.6 : 1 },
-          ]}>
-          <Ionicons name="flash" size={16} color={c.tint} />
-          <Text style={[styles.emptyStartText, { color: c.tint }]}>Start empty workout</Text>
-        </Pressable>
-
-        {isLoading && (
-          <View style={styles.center}>
-            <ActivityIndicator color={c.tint} />
-          </View>
-        )}
-
-        {error && (
-          <Text style={{ color: '#ff6b6b', paddingHorizontal: 16 }}>
-            {(error as Error).message}
-          </Text>
-        )}
-
-        {!isLoading && templates && templates.length === 0 && (
-          <View style={[styles.emptyCard, { backgroundColor: cardBg, borderColor: border }]}>
-            <Text style={{ color: muted, textAlign: 'center' }}>
-              No templates yet. Tap{' '}
-              <Text style={{ fontWeight: '600', color: c.text }}>New</Text> to build your first
-              (Push / Pull / Legs, etc.).
-            </Text>
-          </View>
-        )}
-
-        {templates?.map((t) => (
-          <Pressable
-            key={t.id}
-            onPress={() => router.push(`/workout/template/${t.id}` as Href)}
-            style={({ pressed }) => [
-              styles.card,
-              { backgroundColor: cardBg, borderColor: border, opacity: pressed ? 0.7 : 1 },
-            ]}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.cardTitle, { color: c.text }]} numberOfLines={1}>
-                {t.name}
-              </Text>
-              <Text style={[styles.cardMeta, { color: muted }]}>
-                {t.exercise_count} {t.exercise_count === 1 ? 'exercise' : 'exercises'}
-              </Text>
-            </View>
+        {active && (
+          <View style={styles.section}>
             <Pressable
-              onPress={() => onStart(t.id, t.name)}
-              disabled={startSession.isPending || t.exercise_count === 0}
-              hitSlop={6}
+              onPress={() => router.push(`/workout/active?id=${active.id}` as Href)}
               style={({ pressed }) => [
-                styles.startBtn,
-                {
-                  backgroundColor: c.tint,
-                  opacity: t.exercise_count === 0 ? 0.4 : pressed ? 0.7 : 1,
-                },
-              ]}>
-              <Ionicons name="play" size={14} color={onTint} />
-              <Text style={[styles.startBtnText, { color: onTint }]}>Start</Text>
+                styles.resumeCard,
+                { backgroundColor: c.tint, opacity: pressed ? 0.8 : 1 },
+              ]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.resumeLabel, { color: onTint }]}>IN PROGRESS</Text>
+                <Text style={[styles.resumeTitle, { color: onTint }]} numberOfLines={1}>
+                  {active.name ?? 'Workout'}
+                </Text>
+              </View>
+              <Ionicons name="play-forward" size={20} color={onTint} />
             </Pressable>
-          </Pressable>
-        ))}
-      </View>
+          </View>
+        )}
 
-      {history && history.length > 0 && (
-        <View style={[styles.section, { marginTop: 32 }]}>
-          <Text style={[styles.sectionHeader, { color: c.text, marginBottom: 10 }]}>History</Text>
+        {!active && lastUsedTemplate && (
+          <View style={styles.section}>
+            <Pressable
+              onPress={() => onStart(lastUsedTemplate.id, lastUsedTemplate.name)}
+              disabled={startSession.isPending}
+              style={({ pressed }) => [
+                styles.quickStartCard,
+                { backgroundColor: cardBg, borderColor: c.tint, opacity: pressed ? 0.8 : 1 },
+              ]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.resumeLabel, { color: c.tint }]}>QUICK START</Text>
+                <Text style={[styles.resumeTitle, { color: c.text }]} numberOfLines={1}>
+                  {lastUsedTemplate.name}
+                </Text>
+              </View>
+              <Ionicons name="play" size={20} color={c.tint} />
+            </Pressable>
+          </View>
+        )}
 
-          {/* 28-day workout calendar */}
-          <WorkoutCalendar
-            history={history}
-            scheme={scheme}
-            border={border}
-            muted={muted}
-            cardBg={cardBg}
-            tint={c.tint}
-          />
-
-          {history.slice(0, 10).map((s) => (
-            <HistoryCard
-              key={s.id}
-              item={s}
-              cardBg={cardBg}
-              border={border}
-              textColor={c.text}
-              muted={muted}
-            />
+        <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, marginBottom: 20 }}>
+          {[
+            ['Starter programs', '/workout/programs', 'library-outline'],
+            ['Training tools', '/workout/tools', 'barbell-outline'],
+          ].map(([label, path, icon]) => (
+            <Pressable
+              key={path}
+              onPress={() => router.push(path as Href)}
+              style={{
+                flex: 1,
+                padding: 16,
+                borderRadius: 16,
+                borderWidth: 1,
+                borderColor: border,
+                backgroundColor: cardBg,
+              }}
+            >
+              <Ionicons name={icon as 'library-outline'} size={22} color={c.tint} />
+              <Text style={{ color: c.text, fontWeight: '700', marginTop: 8 }}>{label}</Text>
+            </Pressable>
           ))}
         </View>
-      )}
 
-      <View style={[styles.section, { marginTop: 32 }]}>
-        <Text style={[styles.sectionHeader, { color: c.text, marginBottom: 12 }]}>Manage</Text>
-        <Pressable
-          onPress={() => router.push('/workout/exercises' as Href)}
-          style={({ pressed }) => [
-            styles.linkRow,
-            { backgroundColor: cardBg, borderColor: border, opacity: pressed ? 0.7 : 1, marginBottom: 8 },
-          ]}>
-          <Ionicons name="list" size={18} color={c.text} />
-          <Text style={[styles.linkText, { color: c.text }]}>Browse exercises</Text>
-          <Ionicons name="chevron-forward" size={18} color={muted} />
-        </Pressable>
-        <Pressable
-          onPress={() => router.push('/workout/import' as Href)}
-          style={({ pressed }) => [
-            styles.linkRow,
-            { backgroundColor: cardBg, borderColor: border, opacity: pressed ? 0.7 : 1 },
-          ]}>
-          <Ionicons name="download-outline" size={18} color={c.text} />
-          <Text style={[styles.linkText, { color: c.text }]}>Import from Strong</Text>
-          <Ionicons name="chevron-forward" size={18} color={muted} />
-        </Pressable>
-      </View>
-    </ScrollView>
+        <View style={styles.section}>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={[styles.sectionHeader, { color: c.text }]}>Templates</Text>
+            <Pressable
+              onPress={onNewTemplate}
+              disabled={createTemplate.isPending}
+              hitSlop={10}
+              style={({ pressed }) => [
+                styles.newBtn,
+                { backgroundColor: c.tint, opacity: pressed ? 0.7 : 1 },
+              ]}
+            >
+              <Ionicons name="add" size={16} color={onTint} />
+              <Text style={[styles.newBtnText, { color: onTint }]}>New</Text>
+            </Pressable>
+          </View>
+
+          {/* Empty / quick-start workout */}
+          <Pressable
+            onPress={onStartEmpty}
+            disabled={startEmpty.isPending}
+            style={({ pressed }) => [
+              styles.emptyStartBtn,
+              { borderColor: c.tint, opacity: pressed || startEmpty.isPending ? 0.6 : 1 },
+            ]}
+          >
+            <Ionicons name="flash" size={16} color={c.tint} />
+            <Text style={[styles.emptyStartText, { color: c.tint }]}>Start empty workout</Text>
+          </Pressable>
+
+          {isLoading && (
+            <View style={styles.center}>
+              <ActivityIndicator color={c.tint} />
+            </View>
+          )}
+
+          {error && (
+            <Text style={{ color: '#ff6b6b', paddingHorizontal: 16 }}>
+              {(error as Error).message}
+            </Text>
+          )}
+
+          {!isLoading && templates && templates.length === 0 && (
+            <View style={[styles.emptyCard, { backgroundColor: cardBg, borderColor: border }]}>
+              <Text style={{ color: muted, textAlign: 'center' }}>
+                No templates yet. Tap{' '}
+                <Text style={{ fontWeight: '600', color: c.text }}>New</Text> to build your first
+                (Push / Pull / Legs, etc.).
+              </Text>
+            </View>
+          )}
+
+          {templates?.map((t) => (
+            <Pressable
+              key={t.id}
+              onPress={() => router.push(`/workout/template/${t.id}` as Href)}
+              style={({ pressed }) => [
+                styles.card,
+                { backgroundColor: cardBg, borderColor: border, opacity: pressed ? 0.7 : 1 },
+              ]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.cardTitle, { color: c.text }]} numberOfLines={1}>
+                  {t.name}
+                </Text>
+                <Text style={[styles.cardMeta, { color: muted }]}>
+                  {t.exercise_count} {t.exercise_count === 1 ? 'exercise' : 'exercises'}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => onStart(t.id, t.name)}
+                disabled={startSession.isPending || t.exercise_count === 0}
+                hitSlop={6}
+                style={({ pressed }) => [
+                  styles.startBtn,
+                  {
+                    backgroundColor: c.tint,
+                    opacity: t.exercise_count === 0 ? 0.4 : pressed ? 0.7 : 1,
+                  },
+                ]}
+              >
+                <Ionicons name="play" size={14} color={onTint} />
+                <Text style={[styles.startBtnText, { color: onTint }]}>Start</Text>
+              </Pressable>
+            </Pressable>
+          ))}
+        </View>
+
+        {history && history.length > 0 && (
+          <View style={[styles.section, { marginTop: 32 }]}>
+            <Text style={[styles.sectionHeader, { color: c.text, marginBottom: 10 }]}>History</Text>
+
+            {/* 28-day workout calendar */}
+            <WorkoutCalendar
+              history={history}
+              scheme={scheme}
+              border={border}
+              muted={muted}
+              cardBg={cardBg}
+              tint={c.tint}
+            />
+
+            {history.slice(0, 10).map((s) => (
+              <HistoryCard
+                key={s.id}
+                item={s}
+                cardBg={cardBg}
+                border={border}
+                textColor={c.text}
+                muted={muted}
+              />
+            ))}
+          </View>
+        )}
+
+        <View style={[styles.section, { marginTop: 32 }]}>
+          <Text style={[styles.sectionHeader, { color: c.text, marginBottom: 12 }]}>Manage</Text>
+          <Pressable
+            onPress={() => router.push('/workout/exercises' as Href)}
+            style={({ pressed }) => [
+              styles.linkRow,
+              {
+                backgroundColor: cardBg,
+                borderColor: border,
+                opacity: pressed ? 0.7 : 1,
+                marginBottom: 8,
+              },
+            ]}
+          >
+            <Ionicons name="list" size={18} color={c.text} />
+            <Text style={[styles.linkText, { color: c.text }]}>Browse exercises</Text>
+            <Ionicons name="chevron-forward" size={18} color={muted} />
+          </Pressable>
+          <Pressable
+            onPress={() => router.push('/workout/import' as Href)}
+            style={({ pressed }) => [
+              styles.linkRow,
+              { backgroundColor: cardBg, borderColor: border, opacity: pressed ? 0.7 : 1 },
+            ]}
+          >
+            <Ionicons name="download-outline" size={18} color={c.text} />
+            <Text style={[styles.linkText, { color: c.text }]}>Import from Strong</Text>
+            <Ionicons name="chevron-forward" size={18} color={muted} />
+          </Pressable>
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -331,7 +367,7 @@ function WorkoutCalendar({
         const m = String(d.getMonth() + 1).padStart(2, '0');
         const day = String(d.getDate()).padStart(2, '0');
         return `${y}-${m}-${day}`;
-      })
+      }),
     );
 
     const days = [];
@@ -339,7 +375,7 @@ function WorkoutCalendar({
     const today = new Date();
     const todayDay = today.getDay(); // 0=Sun
     // Start on Monday 27 days before (so we get 4 full Mon-Sun rows ending this Sun or later)
-    const startOffset = ((todayDay === 0 ? 7 : todayDay) - 1) + 21; // Mon 4 weeks ago
+    const startOffset = (todayDay === 0 ? 7 : todayDay) - 1 + 21; // Mon 4 weeks ago
     const start = new Date(today);
     start.setDate(today.getDate() - startOffset);
 
@@ -350,10 +386,12 @@ function WorkoutCalendar({
       const mm = String(d.getMonth() + 1).padStart(2, '0');
       const dd = String(d.getDate()).padStart(2, '0');
       const dateStr = `${y}-${mm}-${dd}`;
-      const isToday = dateStr === (() => {
-        const t = new Date();
-        return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
-      })();
+      const isToday =
+        dateStr ===
+        (() => {
+          const t = new Date();
+          return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+        })();
       days.push({ dateStr, dayNum: d.getDate(), hasSession: sessionDateSet.has(dateStr), isToday });
     }
     return days;
@@ -363,7 +401,9 @@ function WorkoutCalendar({
     <View style={[calStyles.grid, { backgroundColor: cardBg, borderColor: border }]}>
       {/* Day-of-week headers */}
       {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
-        <Text key={i} style={[calStyles.dayHeader, { color: muted }]}>{d}</Text>
+        <Text key={i} style={[calStyles.dayHeader, { color: muted }]}>
+          {d}
+        </Text>
       ))}
       {/* Calendar cells */}
       {calendarDays.map((day, i) => (
@@ -372,13 +412,12 @@ function WorkoutCalendar({
           style={[
             calStyles.cell,
             day.isToday && { borderWidth: 1, borderColor: tint, borderRadius: 6 },
-          ]}>
+          ]}
+        >
           <Text style={[calStyles.dayNum, { color: day.isToday ? tint : muted }]}>
             {day.dayNum}
           </Text>
-          {day.hasSession && (
-            <View style={[calStyles.dot, { backgroundColor: tint }]} />
-          )}
+          {day.hasSession && <View style={[calStyles.dot, { backgroundColor: tint }]} />}
         </View>
       ))}
     </View>
@@ -432,7 +471,7 @@ function HistoryCard({
   const duration = useMemo(() => {
     if (!item.ended_at) return null;
     const secs = Math.round(
-      (new Date(item.ended_at).getTime() - new Date(item.started_at).getTime()) / 1000
+      (new Date(item.ended_at).getTime() - new Date(item.started_at).getTime()) / 1000,
     );
     const h = Math.floor(secs / 3600);
     const m = Math.floor((secs % 3600) / 60);
@@ -447,7 +486,8 @@ function HistoryCard({
       style={({ pressed }) => [
         styles.card,
         { backgroundColor: cardBg, borderColor: border, opacity: pressed ? 0.7 : 1 },
-      ]}>
+      ]}
+    >
       <View style={{ flex: 1 }}>
         <Text style={[styles.cardTitle, { color: textColor }]} numberOfLines={1}>
           {item.name ?? 'Workout'}

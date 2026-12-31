@@ -81,6 +81,16 @@ test('Live Activities support dotted iOS versions and gracefully skip older buil
   assert.equal(available('ios', '18.5', null), null);
 });
 
+test('supersets alternate by round and rest after the pair, including notifications',()=>{
+  const blocks=[{...block('bench','Bench','kg',2),rest_seconds:90,superset_group:'pair'},
+    {...block('row','Row','kg',2),rest_seconds:90,superset_group:'pair'}];
+  const plan=suggestedSets(blocks,[],new Map(),'row');
+  assert.equal(plan.map(set=>set.key).join(','),'bench:1,row:1,bench:2,row:2');
+  assert.equal(plan.map(set=>set.restSeconds).join(','),'0,90,0,90');
+  assert.match(nextSetLabel(blocks,[],set('bench',1),new Map()),/^Row · Set 1/);
+  assert.match(nextSetLabel(blocks,[set('bench',1)],set('row',1),new Map()),/^Bench · Set 2/);
+});
+
 test('adopting a native timer preserves overtime and does not schedule a second notification', () => {
   let schedules = 0;
   const { useRestTimer } = load('src/features/workouts/useRestTimer.ts', {
