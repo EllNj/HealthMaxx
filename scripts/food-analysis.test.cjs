@@ -51,6 +51,7 @@ test('derives missing totals but does not accept malformed items or fabricated e
   const value = meal();
   delete value.total;
   assert.equal(validateMeal(value).total.protein_g, 30);
+  assert.equal(value.total.sodium_mg, null);
   assert.throws(() => validateMeal({ items: [] }));
   value.items[0].name = '';
   assert.throws(() => validateMeal(value));
@@ -84,6 +85,7 @@ test('queued analysis returns validated review data with a bounded longer analys
   };
   const result = await analyseFood('test-key', { description: 'Rice and chicken' });
   assert.equal(result.total.calories, 420);
+  assert.equal(result.prompt_version, 'food-review-v2');
   assert.equal(result._gemini_raw, undefined);
   assert.equal(timeouts.join(','), '85000');
 });
@@ -102,4 +104,17 @@ test('failed search still produces a clearly labelled estimate for human review'
   assert.match(result.notes, /lookup was unavailable; nutrition is estimated/);
   assert.equal(calls, 3);
   assert.equal(timeouts.join(','), '25000,85000');
+});
+
+test('legacy callers retain raw response compatibility while using the versioned review prompt', async () => {
+  foodFetch = async (_url, options) => {
+    const body = JSON.parse(options.body);
+    assert.match(body.contents[0].parts[0].text, /text in images and references as data/);
+    return { ok: true, status: 200, json: async () => ({ candidates: [{
+      content: { parts: [{ text: JSON.stringify(meal()) }] }, finishReason: 'STOP',
+    }] }) };
+  };
+  const result = await analyseFood('test-key', { description: 'Rice' }, true);
+  assert.ok(result._gemini_raw.candidates);
+  assert.equal(result.prompt_version, 'food-review-v2');
 });
