@@ -1,34 +1,17 @@
-import { useEffect, useState } from 'react';
-import type { Session } from '@supabase/supabase-js';
+import { useSyncExternalStore } from 'react';
 import { supabase } from '@/src/lib/supabase';
+import { queryClient } from '@/src/lib/queryClient';
+import { useRestTimer } from '@/src/features/workouts/useRestTimer';
+import { useLiveWorkout } from '@/src/features/workouts/useLiveWorkout';
+import { AuthSessionStore } from './AuthSessionStore';
+
+const auth = new AuthSessionStore(supabase.auth, () => {
+  queryClient.clear();
+  const timer = useRestTimer.getState();
+  if (timer.rest) timer.clearRest(timer.rest.sessionId);
+  useLiveWorkout.setState({ plan: null, status: 'waiting' });
+});
 
 export function useAuth() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let mounted = true;
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      if (mounted) {
-        setSession(s);
-        setLoading(false);
-      }
-    });
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (!mounted) return;
-      setSession(error ? null : data.session);
-      setLoading(false);
-    }).catch(() => {
-      if (mounted) {
-        setSession(null);
-        setLoading(false);
-      }
-    });
-    return () => {
-      mounted = false;
-      sub.subscription.unsubscribe();
-    };
-  }, []);
-
-  return { session, loading };
+  return useSyncExternalStore(auth.subscribe, auth.getSnapshot, auth.getSnapshot);
 }
